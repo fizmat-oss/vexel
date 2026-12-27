@@ -50,10 +50,11 @@ jobs:
       - run: sudo bash hosting/setup.sh localhost
       - name: Two customers, each behind their own key
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          trap 'echo "::error::stopped at line $LINENO: $BASH_COMMAND"' ERR
           customer() { sudo bash hosting/customer.sh "$@"; }
           get() { curl -sk --resolve "$1.localhost:443:127.0.0.1" -o /dev/null -w '%{http_code}' "${@:3}" "https://$1.localhost$2"; }
-          same() { [[ "$2" == "$3" ]] || { echo "$1: got $2, wanted $3"; exit 1; }; }
+          same() { [[ "$2" == "$3" ]] || { echo "::error::$1: got $2, wanted $3"; exit 1; }; }
           key_of() { customer link "$1" | sed 's/.*key=//'; }
           customer add anna; customer add ben; customer list
           a=$(key_of anna); b=$(key_of ben)
@@ -80,4 +81,7 @@ jobs:
           echo ben | customer delete ben
           if docker volume inspect vexel-ben >/dev/null 2>&1; then echo "ben's data is still here"; exit 1; fi
       - if: failure()
-        run: docker logs vexel-anna; sudo journalctl -u caddy -n 30 --no-pager
+        run: |
+          docker logs vexel-anna 2>&1 | sed 's/key=.*/key=.../' | tail -15 | while read -r l; do echo "::warning::vexel: $l"; done
+          docker exec vexel-anna node server/doctor.js 2>&1 | grep -A1 FIX | while read -r l; do echo "::warning::doctor: $l"; done
+          sudo journalctl -u caddy -n 8 --no-pager -o cat | cut -c1-300 | while read -r l; do echo "::warning::caddy: $l"; done
