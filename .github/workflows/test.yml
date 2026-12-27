@@ -82,6 +82,6 @@ jobs:
           if docker volume inspect vexel-ben >/dev/null 2>&1; then echo "ben's data is still here"; exit 1; fi
       - if: failure()
         run: |
-          docker logs vexel-anna 2>&1 | sed 's/key=.*/key=.../' | tail -15 | while read -r l; do echo "::warning::vexel: $l"; done
-          docker exec vexel-anna node server/doctor.js 2>&1 | grep -A1 FIX | while read -r l; do echo "::warning::doctor: $l"; done
-          sudo journalctl -u caddy -n 8 --no-pager -o cat | cut -c1-300 | while read -r l; do echo "::warning::caddy: $l"; done
+          docker logs vexel-anna 2>&1 | sed 's/key=.*/key=.../' | uniq | tail -9 | while read -r l; do echo "::warning::vexel: $l"; done
+          docker exec vexel-anna node server/doctor.js 2>&1 | grep -v OK | while read -r l; do echo "::warning::doctor: $l"; done
+          docker exec vexel-anna sh -c 'cat /etc/hosts; cat /proc/net/tcp /proc/net/tcp6 | grep -i ":1435 .* 0A "' 2>&1 | cut -c1-60 | grep -v '^f' | while read -r l; do echo "::warning::net: $l"; done

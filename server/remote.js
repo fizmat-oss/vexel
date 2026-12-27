@@ -128,7 +128,7 @@ export function door(upstreamPort = 5173, { fast = true, dist = DIST, fresh = bu
     });
     // A phone that goes away must not leave the site sending (an open video file cannot be replaced on Windows).
     res.on('close', () => { if (!res.writableFinished) up.destroy(); });
-    up.on('error', () => { if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain' }); res.end('Vexel is restarting. Try again in a minute.'); });
+    up.on('error', (e) => { if (!res.headersSent && !res.destroyed) console.error('Door:', e.code || e.message); if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain' }); res.end('Vexel is restarting. Try again in a minute.'); });
     req.pipe(up);
     return undefined;
   }).on('upgrade', (req, socket) => socket.destroy()); // no live reloading from outside
