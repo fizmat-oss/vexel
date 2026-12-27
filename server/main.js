@@ -30,7 +30,8 @@ server.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is busy: Vexel is probably running already. Open http://localhost:${PORT}/` : e.message);
   process.exit(1);
 });
-server.listen(PORT, 'localhost', () => {
+// Not 'localhost': in Docker that name listens on ::1 but connects to 127.0.0.1.
+server.listen(PORT, '127.0.0.1', () => {
   const url = `http://localhost:${PORT}/`;
   if (!process.env.NODE_TEST_CONTEXT) { checkSearch(); setInterval(checkSearch, 86400000).unref(); streamers.startPoller(); startTokenKeepAlive(); }
   console.log(`\n  Vexel is running: ${url}\n`);

@@ -85,5 +85,4 @@ jobs:
           note() { echo "::warning::$(cut -c1-300 | sed 's/key=.*/key=.../; s/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
           docker logs vexel-anna 2>&1 | uniq | tail -25 | note
           docker exec vexel-anna node server/doctor.js 2>&1 | note
-          docker exec vexel-anna sh -c 'cat /etc/hosts; cut -c1-50 /proc/net/tcp /proc/net/tcp6; ps ax; for h in 127.0.0.1 "[::1]" localhost; do node -e "fetch(process.argv[1]).then((r)=>console.log(process.argv[1],r.status),(e)=>console.log(process.argv[1],e.cause))" "http://$h:5173/api/settings"; done' 2>&1 | note
           sudo journalctl -u caddy -n 8 --no-pager -o cat | note

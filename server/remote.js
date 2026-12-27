@@ -119,7 +119,7 @@ export function door(upstreamPort = 5173, { fast = true, dist = DIST, fresh = bu
     // To the site the request looks local; the cookie is SameSite=Lax, so other websites cannot send it along with a POST.
     const headers = { ...req.headers, host: `localhost:${upstreamPort}`, cookie: String(req.headers.cookie || '').replace(/(?:^|;\s*)gl_key=[\w-]+/, '') };
     if (headers.origin) headers.origin = `http://localhost:${upstreamPort}`;
-    const up = http.request({ host: 'localhost', port: upstreamPort, method: req.method, path: req.url, headers }, (r) => {
+    const up = http.request({ host: '127.0.0.1', port: upstreamPort, method: req.method, path: req.url, headers }, (r) => {
       const zip = r.statusCode === 200 && /gzip/.test(req.headers['accept-encoding'] || '') && PACKABLE.test(r.headers['content-type'] || '') && !r.headers['content-encoding'];
       const h = { ...r.headers };
       if (zip) { delete h['content-length']; Object.assign(h, { 'content-encoding': 'gzip', vary: 'Accept-Encoding' }); }
