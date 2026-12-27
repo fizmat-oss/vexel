@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fmt, tone } from './api.js';
 
 // Counts up to the number inside a label like "3.5K" or "+6".
@@ -71,6 +71,18 @@ export function VideoList({ videos, extra }) {
       ))}
     </ol>
   );
+}
+
+// Dozens of players at once freeze a phone and download for minutes: a video loads only when scrolled near.
+export function LazyVideo({ src, ...props }) {
+  const ref = useRef(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); watch.disconnect(); } }, { rootMargin: '200px' });
+    watch.observe(ref.current);
+    return () => watch.disconnect();
+  }, []);
+  return <video ref={ref} playsInline preload={near ? 'metadata' : 'none'} src={near ? src : undefined} {...props} />;
 }
 
 export function CopyButton({ text }) {

@@ -1,13 +1,13 @@
 {
-  "name": "Clipnaut",
-  "short_name": "Clipnaut",
-  "description": "Your AI crew for viral Shorts and TikToks.",
+  "name": "Vexel",
+  "short_name": "Vexel",
+  "description": "Local-first AI Creator OS for viral research, packaging, scripts, clipping, and growth.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0a12",
-  "theme_color": "#0b0a12",
+  "background_color": "#070a0d",
+  "theme_color": "#070a0d",
   "icons": [
     {
       "src": "/icons/icon-192.png",

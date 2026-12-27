@@ -3,9 +3,11 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 import { DATA } from './paths.js';
+import { jobSignal, run } from './ffmpeg.js';
 
 const DIR = path.join(DATA, 'clips');
 const INDEX = path.join(DIR, 'clips.json');
@@ -13,9 +15,43 @@ const fail = (message, status = 400) => Object.assign(new Error(message), { stat
 const ID = /^[\w-]{1,64}$/;
 export const checkId = (id) => { if (!ID.test(id || '')) throw fail('Invalid id'); return id; };
 
-function baseUrl() {
+// Where desktop programs keep their settings.
+const APPS = process.platform === 'win32' ? process.env.APPDATA || '' : process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Application Support') : process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+
+// The computer's own voice (Windows speech, macOS `say`, espeak-ng on Linux): fast and robotic, nothing to download.
+const WINDOWS = `param($text, $out, $lang, $rate)
+Add-Type -AssemblyName System.Speech
+$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.TwoLetterISOLanguageName -eq $lang } | Select-Object -First 1
+if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }
+$s.Rate = [int]$rate
+$s.SetOutputToWaveFile($out)
+$s.Speak([IO.File]::ReadAllText($text))
+$s.Dispose()`;
+// A line of `say -v ?` is "Name   en_US   # sample". The first English ones are joke voices.
+export function macVoice(list, lang) {
+  const names = String(list).split('\n').map((l) => /^(.+?)\s+([a-z]{2,3})[_-]\S+\s+#/.exec(l)).filter((m) => m?.[2] === lang).map((m) => m[1]);
+  return names.find((n) => /^(Samantha|Daniel)$/.test(n)) || names[0];
+}
+export async function systemVoice(text, file, { language, rate = 1 } = {}) {
+  const lang = /^[a-z]{2}$/.test(language || '') ? language : 'en', speed = Math.max(-4, Math.min(6, Math.round(rate)));
+  const base = path.join(path.dirname(file), `say-${crypto.randomUUID()}`), txt = `${base}.txt`, ps1 = `${base}.ps1`;
+  fs.writeFileSync(txt, String(text || ''));
   try {
-    return JSON.parse(fs.readFileSync(path.join(process.env.APPDATA || '', 'VoiceStudio', 'backend.json'), 'utf8')).url;
+    if (process.platform === 'win32') {
+      fs.writeFileSync(ps1, WINDOWS);
+      await run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-text', txt, '-out', file, '-lang', lang, '-rate', String(speed)]);
+    } else if (process.platform === 'darwin') {
+      const voice = macVoice(await run('say', ['-v', '?']), lang);
+      await run('say', [...(voice ? ['-v', voice] : []), '-r', String(170 + speed * 15), '--file-format=WAVE', '--data-format=LEI16@22050', '-o', file, '-f', txt]);
+    } else await run('espeak-ng', ['-v', lang, '-s', String(160 + speed * 15), '-w', file, '-f', txt]);
+  } finally { for (const f of [txt, ps1]) fs.rmSync(f, { force: true }); }
+}
+
+function baseUrl() {
+  if (process.env.VOICESTUDIO_URL) return process.env.VOICESTUDIO_URL;
+  try {
+    return JSON.parse(fs.readFileSync(path.join(APPS, 'VoiceStudio', 'backend.json'), 'utf8')).url;
   } catch { return 'http://127.0.0.1:3900'; }
 }
 
@@ -34,7 +70,9 @@ export function multipart(fields) {
 // node:http instead of fetch: CPU generation can take far longer than fetch's 5-minute header timeout.
 export function vs(method, p, { body, type } = {}) {
   return new Promise((resolve, reject) => {
-    const req = http.request(new URL(p, baseUrl()), { method, headers: body ? { 'Content-Type': type, 'Content-Length': body.length } : {} }, (res) => {
+    const u = new URL(p, baseUrl());
+    const client = u.protocol === 'https:' ? https : http;
+    const req = client.request(u, { method, headers: body ? { 'Content-Type': type, 'Content-Length': body.length } : {}, signal: jobSignal.getStore() }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => {

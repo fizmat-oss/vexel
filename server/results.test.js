@@ -8,7 +8,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-results-'));
 process.env.GROWTHLAB_POSTS = path.join(root, 'posts');
 process.env.GROWTHLAB_SETTINGS = path.join(root, 'settings.json');
 fs.writeFileSync(process.env.GROWTHLAB_SETTINGS, JSON.stringify({ youtubeAccounts: [] }));
-const { gained, journey, insights } = await import('./results.js');
+const { gained, journey, insights, health } = await import('./results.js');
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
 const H = 3600000, NOW = new Date(2026, 10, 26, 22, 0).getTime();
@@ -36,6 +36,14 @@ test('the streak counts days in a row with a post; today may still come', () => 
   assert.equal(journey([{ status: 'error', postedAt: day(0) }], 0, NOW).streak, 0);
   assert.deepEqual(journey([], 2695, NOW), { streak: 0, posts: 0, views: 2695, goal: 5000, progress: 53 });
   assert.equal(journey([], 0, NOW).goal, 100);
+});
+
+test('health: too early under 5 videos, bad far below the other accounts, good above them', () => {
+  const rows = (n, views) => Array.from({ length: n }, (_, i) => ({ views, at: NOW - i * 86400000 }));
+  assert.equal(health(rows(4, 100), [], NOW).status, 'new');
+  assert.deepEqual([health(rows(6, 6), [6, 251, 354], NOW).status, health(rows(6, 6), [6, 251, 354], NOW).score], ['bad', 0]);
+  assert.equal(health(rows(6, 500), [6, 251, 354], NOW).status, 'good');
+  assert.match(health(rows(6, 6), [6, 251, 354], NOW).reasons[0], /6 views per video; the middle of your accounts gets 251/);
 });
 
 test('tips only tell clear differences between groups of two or more videos', () => {

@@ -5,12 +5,19 @@ import { generate } from './ai.js';
 import { getSettings, youtubeKey } from './settings.js';
 import { cached } from './cache.js';
 
-// 100 quota units unless cached.
+// What people type after these words: YouTube's own autocomplete (free, no key).
+export const suggest = (q) => fetch(`https://suggestqueries.google.com/complete/search?${new URLSearchParams({ client: 'firefox', ds: 'yt', q })}`, { signal: AbortSignal.timeout(8000) })
+  .then((r) => r.json()).then((j) => (Array.isArray(j[1]) ? j[1] : []), () => []);
+
+// The search goes through yt-dlp (no quota); reading the videos costs about 3 units.
 export function keyword(q) {
   const key = youtubeKey();
   return cached(`kw2:${q}`, async () => {
-    const videos = await topVideos(q, key);
-    return { term: q, stats: scoreKeyword(q, videos), related: relatedKeywords(q, videos), videos: videos.map(({ tags, ...v }) => v) };
+    const [videos, typed] = await Promise.all([topVideos(q, key), suggest(q)]);
+    // Autocomplete first (what people really type), then the tags the top videos share.
+    const seen = new Set([q]), related = [...typed.map((term) => ({ term, count: 0, suggested: true })), ...relatedKeywords(q, videos)]
+      .filter((r) => { const t = r.term.toLowerCase(); return !seen.has(t) && seen.add(t); });
+    return { term: q, stats: scoreKeyword(q, videos), related, videos: videos.map(({ tags, ...v }) => v) };
   });
 }
 
@@ -31,12 +38,10 @@ export function topics(q) {
 }
 
 export async function keywords(list) {
-  const rows = [];
-  for (const t of list) {
+  return Promise.all(list.map(async (t) => {
     const { term, stats, related } = await keyword(t.trim().toLowerCase().slice(0, 100));
-    rows.push({ term, ...stats, related: related.slice(0, 5).map((r) => r.term) });
-  }
-  return rows;
+    return { term, ...stats, related: related.slice(0, 5).map((r) => r.term) };
+  }));
 }
 
 export function videos(q, kind, days) {

@@ -1,16 +1,83 @@
-# Runs the tests and builds the phone version on every push, so a broken change shows up before friends download it.
+# On every push: the tests, the build and a real start on Windows, macOS and Linux, and a hosted customer on a test server.
 name: Tests
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # The same commands as in the README, so they are tested too (Windows runners have no winget).
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+          mkdir -p ~/.local/bin && curl -fL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o ~/.local/bin/yt-dlp && chmod +x ~/.local/bin/yt-dlp
+      - if: runner.os == 'macOS'
+        run: brew install ffmpeg-full yt-dlp
+      - if: runner.os == 'Windows'
+        run: choco install -y --no-progress ffmpeg yt-dlp
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Vexel starts, and its check-up finds everything
+        env:
+          CLIPNAUT_HOME: ${{ runner.temp }}/vexel
+        run: |
+          node server/main.js &
+          for i in $(seq 60); do curl -sf http://localhost:5173/api/settings >/dev/null && break; sleep 1; done
+          curl -sf http://localhost:5173/ | grep -q 'id="root"'
+          curl -sf http://localhost:5173/api/control >/dev/null
+          npm run doctor
+
+  hosting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo bash hosting/setup.sh localhost
+      - name: Two customers, each behind their own key
+        run: |
+          set -euo pipefail
+          customer() { sudo bash hosting/customer.sh "$@"; }
+          get() { curl -sk --resolve "$1.localhost:443:127.0.0.1" -o /dev/null -w '%{http_code}' "${@:3}" "https://$1.localhost$2"; }
+          same() { [[ "$2" == "$3" ]] || { echo "$1: got $2, wanted $3"; exit 1; }; }
+          key_of() { customer link "$1" | sed 's/.*key=//'; }
+          customer add anna; customer add ben; customer list
+          a=$(key_of anna); b=$(key_of ben)
+          for i in $(seq 60); do [[ "$(get anna /api/settings -b "gl_key=$a")" == 200 ]] && break; sleep 1; done
+          same "no key" "$(get anna /api/settings)" 401
+          same "with the key" "$(get anna /api/settings -b "gl_key=$a")" 200
+          same "the page" "$(get anna / -b "gl_key=$a" -H 'Accept: text/html')" 200
+          same "another customer's key" "$(get anna /api/settings -b "gl_key=$b")" 401
+          docker exec vexel-anna node server/doctor.js
+          echo "customers cannot reach each other or the cloud's own address"
+          ben=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' vexel-ben)
+          try='const [h,p]=process.argv.slice(1);const s=require("net").connect(+p,h,()=>{console.log("open");process.exit()});s.on("error",()=>{console.log("closed");process.exit()});setTimeout(()=>{console.log("closed");process.exit()},4000)'
+          same "neighbour" "$(docker exec vexel-anna node -e "$try" "$ben" 5174)" closed
+          same "metadata" "$(docker exec vexel-anna node -e "$try" 169.254.169.254 80)" closed
+          same "internet" "$(docker exec vexel-anna node -e "$try" github.com 443)" open
+          echo "pause, resume, update and delete"
+          docker exec vexel-anna sh -c 'echo kept > /data/mine.txt'
+          customer pause anna; same "paused" "$(get anna / -b "gl_key=$a")" 503
+          customer update
+          same "still paused after an update" "$(docker inspect -f '{{.State.Running}}' vexel-anna)" false
+          customer resume anna
+          same "same key after an update" "$(key_of anna)" "$a"
+          same "same data after an update" "$(docker exec vexel-anna cat /data/mine.txt)" kept
+          echo ben | customer delete ben
+          if docker volume inspect vexel-ben >/dev/null 2>&1; then echo "ben's data is still here"; exit 1; fi
+      - if: failure()
+        run: docker logs vexel-anna; sudo journalctl -u caddy -n 30 --no-pager

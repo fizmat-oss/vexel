@@ -19,9 +19,10 @@ const write = (x) => fs.writeFileSync(path.join(dir(x.id), 'item.json'), JSON.st
 export const moods = () => MOODS;
 export const list = () => fs.readdirSync(ROOT).flatMap((id) => { try { return [read(id)]; } catch { return []; } }).sort((a, b) => b.createdAt - a.createdAt);
 export const mediaPath = (id) => { const f = path.join(dir(id), 'media'); if (!fs.existsSync(f)) throw fail('That music no longer exists.', 404); return f; };
+export const hasDaily = () => list().some((x) => x.daily && x.status === 'done');
 export const has = (id) => !!id && list().some((x) => x.id === id && x.status === 'done');
 export function pick(id) {
-  const all = list().filter((x) => x.status === 'done'), x = id === 'random' ? all[crypto.randomInt(Math.max(1, all.length))] : all.find((y) => y.id === id);
+  const all = list().filter((x) => x.status === 'done'), x = id === 'daily' ? all.find((y) => y.daily) : id === 'random' ? all[crypto.randomInt(Math.max(1, all.length))] : all.find((y) => y.id === id); // daily: the newest sound of the day
   if (!x) throw fail(id === 'random' ? 'Add some music first (Music page).' : 'The music was deleted. Choose another track.');
   return x;
 }
@@ -56,9 +57,11 @@ export async function upload(req, name) {
 }
 
 let queue = Promise.resolve();
-export function generate(mood) {
+// daily: Scout's sound of the day (the ones older than a week are deleted).
+export function generate(mood, { daily = false, name = '' } = {}) {
   if (!Object.hasOwn(MOODS, mood)) throw fail('Choose a kind of music.');
-  const x = { id: crypto.randomUUID(), createdAt: Date.now(), name: MOODS[mood], status: 'working', made: true };
+  if (daily) for (const y of list()) if (y.daily && y.status !== 'working' && Date.now() - y.createdAt > 7 * 86400000) { try { fs.rmSync(dir(y.id), { recursive: true, force: true }); } catch { /* in use: next time */ } }
+  const x = { id: crypto.randomUUID(), createdAt: Date.now(), name: String(name || MOODS[mood]).slice(0, 60), status: 'working', made: true, ...(daily && { daily: true }) };
   fs.mkdirSync(dir(x.id));
   write(x);
   queue = queue.then(async () => {

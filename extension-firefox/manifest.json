@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Vexel for TikTok (Firefox)",
+  "version": "2.0.1",
+  "description": "Posts Vexel videos from this PC on TikTok, one TikTok account per Firefox container. Talks only to Vexel on localhost.",
+  "icons": {
+    "128": "icon-128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "clipnaut@local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "contextualIdentities",
+    "cookies",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://localhost/*",
+    "https://www.tiktok.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.tiktok.com/*"
+      ],
+      "js": [
+        "learn.js",
+        "tiktok.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

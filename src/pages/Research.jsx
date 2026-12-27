@@ -205,7 +205,7 @@ export default function Research({ params }) {
               <div className="chips">{[...new Set(kw.data.flatMap((r) => r.related))].map((t) => <a key={t} className="chip plain" href={`#/keywords?q=${encodeURIComponent(t)}`}>{t}</a>)}</div>
             </section>
           )}
-          <p className="muted">Search numbers are Clipnaut's estimates from top results. "Fresh interest" is the share of current views going to videos under 30 days old. YouTube does not publish search volume.</p>
+          <p className="muted">Search numbers are Vexel's estimates from top results. "Fresh interest" is the share of current views going to videos under 30 days old. YouTube does not publish search volume.</p>
         </>
       )}
       {topic && tab === 'videos' && <Videos s={videos} />}

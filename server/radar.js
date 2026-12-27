@@ -7,7 +7,7 @@ import { cached } from './cache.js';
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 const short = (s, n) => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const date = (daysAgo = 0) => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10).split('-'); // Wikipedia's days are UTC
-const get = (url) => fetch(url, { headers: { 'User-Agent': 'Clipnaut/1.0 (open-source creator tool)' }, signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.json() : null), () => null);
+const get = (url) => fetch(url, { headers: { 'User-Agent': 'Vexel/1.0 (open-source creator tool)' }, signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.json() : null), () => null);
 const page = (p) => ({ title: p?.titles?.normalized || p?.normalizedtitle || p?.title?.replace(/_/g, ' ') || '', url: p?.content_urls?.desktop?.page || '', about: p?.description || '', extract: p?.extract || '' });
 // Lists, the main page and the like are no topic for a video.
 const SKIP = /^(Main Page|Special:|Wikipedia:|Portal:|Deaths in |List of |Lists of |\d{4} in )/;

@@ -1,23 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Clipnaut">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Vexel">
   <defs>
-    <linearGradient id="cn-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6d28d9"/>
-      <stop offset="0.55" stop-color="#db2777"/>
-      <stop offset="1" stop-color="#f97316"/>
+    <linearGradient id="vx-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071217"/>
+      <stop offset="0.55" stop-color="#0b1a22"/>
+      <stop offset="1" stop-color="#061419"/>
     </linearGradient>
-    <linearGradient id="cn-visor" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0" stop-color="#2e1065"/>
-      <stop offset="1" stop-color="#0c0a1f"/>
+    <radialGradient id="vx-glow" cx="0.32" cy="0.24" r="0.85">
+      <stop offset="0" stop-color="#00e599" stop-opacity="0.36"/>
+      <stop offset="0.52" stop-color="#06b6d4" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#071217" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vx-bolt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34f5b2"/>
+      <stop offset="0.52" stop-color="#00d084"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="vx-edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34f5b2" stop-opacity="0.72"/>
+      <stop offset="0.5" stop-color="#06b6d4" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="vx-prism" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ecfeff"/>
+      <stop offset="1" stop-color="#67e8f9"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="118" fill="url(#cn-bg)"/>
-  <ellipse cx="256" cy="282" rx="214" ry="58" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="16" transform="rotate(-16 256 282)"/>
-  <rect x="88" y="226" width="44" height="84" rx="22" fill="#fff"/>
-  <rect x="380" y="226" width="44" height="84" rx="22" fill="#fff"/>
-  <circle cx="256" cy="268" r="148" fill="#fff"/>
-  <rect x="150" y="190" width="212" height="152" rx="76" fill="url(#cn-visor)"/>
-  <path d="M188 232c12-16 30-24 52-26" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/>
-  <path d="M240 232 L304 266 L240 300 Z" fill="#fff" stroke="#fff" stroke-width="18" stroke-linejoin="round"/>
-  <path d="M414 70l11 27 27 11-27 11-11 27-11-27-27-11 27-11z" fill="#fff"/>
-  <circle cx="100" cy="112" r="10" fill="#fff" fill-opacity=".7"/>
+  <rect width="512" height="512" rx="116" fill="url(#vx-bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#vx-glow)"/>
+  <rect x="12" y="12" width="488" height="488" rx="106" fill="none" stroke="url(#vx-edge)" stroke-width="10"/>
+  <circle cx="256" cy="256" r="188" fill="none" stroke="#2dd4bf" stroke-opacity="0.14" stroke-width="4" stroke-dasharray="14 14"/>
+  <path d="M104 134 L182 134 L256 312 L330 134 L408 134 L288 408 L224 408 Z" fill="url(#vx-bolt)"/>
+  <path d="M168 134 L256 346 L344 134 L318 134 L256 286 L194 134 Z" fill="#061217" fill-opacity="0.35"/>
+  <path d="M228 148 L302 190 L228 232 Z" fill="url(#vx-prism)" stroke="#ecfeff" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M406 86 l8 20 20 8 -20 8 -8 20 -8-20 -20-8 20-8 z" fill="#67e8f9"/>
 </svg>

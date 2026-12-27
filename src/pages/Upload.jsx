@@ -65,6 +65,9 @@ export default function Upload({ params }) {
   const seed = params.get('seed') || '1';
   const [channels, setChannels] = useState(null);
   const [tiktoks, setTiktoks] = useState([]);
+  const [instagrams, setInstagrams] = useState([]);
+  const [igTo, setIgTo] = useState([]);
+  const [igCaption, setIgCaption] = useState('');
   const [ttError, setTtError] = useState('');
   const [ytTo, setYtTo] = useState([]); // channel ids
   const [ttTo, setTtTo] = useState({}); // account id -> options
@@ -79,7 +82,10 @@ export default function Upload({ params }) {
     api('/api/settings').then((s) => {
       setChannels(s.youtubeAccounts);
       setYtTo(s.youtubeChannel ? [s.youtubeChannel.id] : []);
-      if (s.zernioKey) api('/api/tiktok/accounts').then(setTiktoks, (e) => setTtError(e.message));
+      if (s.zernioKey) {
+        api('/api/tiktok/accounts').then(setTiktoks, (e) => setTtError(e.message));
+        api('/api/instagram/accounts').then(setInstagrams, () => setInstagrams([]));
+      }
     }, (e) => { setChannels([]); setErrors([e.message]); });
   }, []);
   // Coming from the Shorts maker: load that clip as the file to post.
@@ -104,7 +110,7 @@ export default function Upload({ params }) {
     return on ? rest : { ...all, [id]: { privacy: '', caption, comment: false, duet: false, stitch: false, consent: false, ready: false } };
   });
   const setTt = (id) => (patch) => setTtTo((all) => (all[id] ? { ...all, [id]: { ...all[id], ...patch } } : all));
-  const ttList = tiktoks.filter((a) => ttTo[a.id]), total = ytTo.length + ttList.length;
+  const ttList = tiktoks.filter((a) => ttTo[a.id]), igList = instagrams.filter((a) => igTo.includes(a.id)), total = ytTo.length + ttList.length + igList.length;
 
   // One account failing does not stop the others. Accounts that worked are unticked, so a retry never posts twice.
   async function post(e) {
@@ -134,6 +140,14 @@ export default function Upload({ params }) {
         toggleTikTok(a.id);
       } catch (err) { problems.push(`TikTok (${at(a)}): ${err.message}`); }
     }
+    for (const a of igList) {
+      try {
+        step(`Sending Reel to Instagram (${at(a)})…`);
+        const r = await send(`/api/instagram/post?${new URLSearchParams({ account: a.id, caption: igCaption || caption })}`, file, setProgress);
+        done.push({ where: `Instagram Reels (${at(a)})`, text: r.status === 'published' ? '' : `(${r.status})`, url: r.url });
+        setIgTo((l) => l.filter((x) => x !== a.id));
+      } catch (err) { problems.push(`Instagram (${at(a)}): ${err.message}`); }
+    }
     setProgress(null); setStatus(''); setResults(done); setErrors(problems); setBusy(false);
   }
 
@@ -150,6 +164,7 @@ export default function Upload({ params }) {
         <fieldset disabled={busy}><legend>Post to</legend>
           {channels.map((c) => <label key={c.id} className="check"><input type="checkbox" checked={ytTo.includes(c.id)} onChange={(e) => setYtTo(e.target.checked ? [...ytTo, c.id] : ytTo.filter((x) => x !== c.id))} /> YouTube <span className="muted">{c.title}</span></label>)}
           {tiktoks.map((a) => <label key={a.id} className="check"><input type="checkbox" checked={!!ttTo[a.id]} onChange={() => toggleTikTok(a.id)} /> TikTok <span className="muted">{at(a)}</span></label>)}
+          {instagrams.map((a) => <label key={a.id} className="check"><input type="checkbox" checked={igTo.includes(a.id)} onChange={(e) => setIgTo(e.target.checked ? [...igTo, a.id] : igTo.filter((x) => x !== a.id))} /> Instagram Reels <span className="muted">{at(a)}</span></label>)}
           <ErrorText error={ttError} />
           <span><a href="#/settings">{channels.length || tiktoks.length ? 'Connect more accounts →' : 'Connect an account →'}</a></span>
         </fieldset>
@@ -170,6 +185,11 @@ export default function Upload({ params }) {
           </fieldset>
         )}
         {ttList.map((a) => <TikTokOptions key={a.id} account={a} o={ttTo[a.id]} set={setTt(a.id)} />)}
+        {igList.length > 0 && (
+          <fieldset disabled={busy}><legend>Instagram Reels</legend>
+            <label>Reel caption<textarea rows="3" maxLength={2200} value={igCaption} onChange={(e) => setIgCaption(e.target.value)} placeholder={caption || 'Write caption + #hashtags…'} /></label>
+          </fieldset>
+        )}
         <button disabled={!ready || busy}>{busy ? 'Posting…' : total > 1 ? `Post to ${total} accounts` : 'Post'}</button>
       </form>
       {progress !== null && <progress value={progress} max="100" aria-label="Upload progress">{progress}%</progress>}

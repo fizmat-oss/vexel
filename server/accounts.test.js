@@ -41,3 +41,32 @@ test('each channel gets its own access token', async () => {
     await assert.rejects(auth.accessToken('C'), /not connected/);
   } finally { globalThis.fetch = real; }
 });
+
+test('rotated refresh tokens persist, handle-only accounts never expire, and 7-day expiry links exact Google project', async () => {
+  saveSettings({ googleClientId: '799605159814-abc.apps.googleusercontent.com', googleClientSecret: 'secret' });
+  const pub = publicSettings();
+  assert.equal(pub.googleProjectNumber, '799605159814');
+  assert.equal(pub.googleAudienceUrl, 'https://console.cloud.google.com/auth/audience?project=799605159814');
+
+  // Handle-only account (no OAuth refresh token)
+  auth.addAccount({ id: 'H1', title: 'Handle Channel', handle: '@handle' });
+  assert.equal(publicSettings().youtubeChannel.mode, 'handle');
+  await assert.rejects(auth.accessToken('H1'), /quick @handle mode/);
+
+  // Rotated refresh token is persisted cleanly
+  auth.addAccount({ id: 'R1', title: 'OAuth Channel', refreshToken: 'r-old' });
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ access_token: 'acc-1', refresh_token: 'r-rotated', expires_in: 3600 }));
+  try {
+    assert.equal(await auth.accessToken('R1'), 'acc-1');
+    assert.equal(getSettings().youtubeAccounts.find((x) => x.id === 'R1').refreshToken, 'r-rotated');
+  } finally { globalThis.fetch = real; }
+
+  // 7-day Google Testing-mode invalid_grant flags authError and links exact project Audience URL
+  auth.addAccount({ id: 'E1', title: 'Expired Channel', refreshToken: 'r-dead' });
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: 'invalid_grant', error_description: 'Token has been expired or revoked.' }), { status: 400 });
+  try {
+    await assert.rejects(auth.accessToken('E1'), (e) => e.code === 'oauth_expired' && /project=799605159814/.test(e.link));
+    assert.equal(publicSettings().youtubeAccounts.find((x) => x.id === 'E1').authError, 'expired_7d');
+  } finally { globalThis.fetch = real; }
+});

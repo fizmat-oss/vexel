@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alignWords } from './align.js';
-import { cleanFx, pieces, remap, cutGraph } from './effects.js';
+import { cleanFx, pieces, remap, cutGraph, isFillerWord, STUDIO_SOUND_AF } from './effects.js';
+import { run } from './ffmpeg.js';
 import { compose, MOODS, wav } from './musicMaker.js';
 
 test('alignWords keeps heard times, and gives misheard words the gap between', () => {
@@ -42,4 +43,25 @@ test('every kind of music is audible, not distorted, and loops without a jump', 
     assert.ok(Math.abs(l[0] - l.at(-1)) < 0.3, `${mood} seam`);
   }
   assert.equal(wav([new Float32Array(10), new Float32Array(10)]).length, 84);
+});
+
+test('filler word stripping and text-based cutRanges splice video cleanly and Studio Sound filter runs in FFmpeg', async () => {
+  assert.equal(isFillerWord('um,'), true);
+  assert.equal(isFillerWord('типа'), true);
+  assert.equal(isFillerWord('amazing'), false);
+
+  const words = [
+    { word: 'So', start: 0.2, end: 0.5 },
+    { word: 'um', start: 0.6, end: 1.0 },
+    { word: 'this', start: 1.1, end: 1.5 },
+    { word: 'rambling', start: 1.6, end: 2.3 },
+    { word: 'works!', start: 2.5, end: 3.1 },
+  ];
+  const parts = pieces(words, 4, cleanFx({ fillers: true }), [{ start: 1.6, end: 2.3 }]);
+  assert.equal(parts.length, 3);
+  const kept = remap(words, parts).map((w) => w.word);
+  assert.deepEqual(kept, ['So', 'this', 'works!']);
+
+  // Verify STUDIO_SOUND_AF runs cleanly in real FFmpeg
+  await run('ffmpeg', ['-hide_banner', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', '-af', STUDIO_SOUND_AF, '-f', 'null', '-']);
 });

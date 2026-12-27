@@ -8,9 +8,9 @@ const STARTERS = [
   'Review this title: "I tried every fast food burger"',
 ];
 
-export default function Coach() {
+export default function Coach({ params }) {
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => params?.get('q')?.slice(0, 1500) || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const end = useRef(null);

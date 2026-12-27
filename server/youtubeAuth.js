@@ -1,15 +1,27 @@
-// Google OAuth for posting to the user's own channel (an API key can only read).
+// YouTube channel connections:
+// 1) Quick @handle connect (zero OAuth client, NEVER expires — powers Analytics, Home, Research, Optimize & AI Coach)
+// 2) Full Google OAuth sign-in (uploads, live title/description edits, replies & private watch-time analytics)
+//    with automatic rotated refresh-token persistence, 12h keep-alive, and 1-click Testing->Production expiry fix.
 import crypto from 'node:crypto';
 import https from 'node:https';
-import { getSettings, saveYoutubeAccounts } from './settings.js';
+import { PUBLIC } from './paths.js';
+import { getSettings, saveYoutubeAccounts, youtubeKey } from './settings.js';
 import { imageBytes } from './image.js';
+import { channelReport } from './youtube.js';
 
 const SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly'; // force-ssl: edit videos, read and answer comments
 const pendingStates = new Map(); // state -> expiry, guards the callback against CSRF
 const tokens = new Map(); // channel id -> { value, expires }
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
-export const redirectUri = (req) => `http://${req.headers.host}/api/youtube/callback`;
+export const redirectUri = (req) => `${PUBLIC || `http://${req.headers.host}`}/api/youtube/callback`;
+
+export function googleAudienceUrl() {
+  const proj = String(getSettings().googleClientId || '').match(/^(\d{6,})-/)?.[1] || '';
+  return proj
+    ? `https://console.cloud.google.com/auth/audience?project=${proj}`
+    : 'https://console.cloud.google.com/auth/audience';
+}
 
 function client() {
   const { googleClientId: id, googleClientSecret: secret } = getSettings();
@@ -17,14 +29,23 @@ function client() {
   return { id, secret };
 }
 
-export function authUrl(req) {
+export function authUrl(req, { hint = '' } = {}) {
   const { id } = client();
   const state = crypto.randomUUID();
   pendingStates.set(state, Date.now() + 10 * 60000);
-  return 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-    client_id: id, redirect_uri: redirectUri(req), response_type: 'code', scope: SCOPES,
-    access_type: 'offline', prompt: 'consent select_account', state,
+  const params = new URLSearchParams({
+    client_id: id,
+    redirect_uri: redirectUri(req),
+    response_type: 'code',
+    scope: SCOPES,
+    access_type: 'offline',
+    include_granted_scopes: 'true',
+    prompt: 'consent select_account',
+    state,
   });
+  const cleanHint = String(hint || '').trim();
+  if (cleanHint && cleanHint.includes('@')) params.set('login_hint', cleanHint);
+  return 'https://accounts.google.com/o/oauth2/v2/auth?' + params;
 }
 
 async function tokenRequest(params) {
@@ -43,21 +64,58 @@ export async function handleCallback(req, url) {
   const state = url.searchParams.get('state');
   const expiry = pendingStates.get(state);
   pendingStates.delete(state);
-  if (!expiry || expiry < Date.now()) throw fail('Sign-in link expired. Click "Connect YouTube" again.');
+  if (!expiry || expiry < Date.now()) throw fail('Sign-in link expired. Click "Sign in with Google" again.');
   if (url.searchParams.get('error')) throw fail(`Google sign-in was cancelled: ${url.searchParams.get('error')}`);
   const t = await tokenRequest({ code: url.searchParams.get('code'), grant_type: 'authorization_code', redirect_uri: redirectUri(req) });
-  if (!t.refresh_token) throw fail('Google did not return a refresh token. Remove the app at myaccount.google.com/permissions and connect again.');
+  if (!t.refresh_token) throw fail('Google did not return a long-lived token. Remove the app at myaccount.google.com/permissions and connect again.');
   const token = { value: t.access_token, expires: Date.now() + (t.expires_in - 60) * 1000 };
   const res = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: { Authorization: `Bearer ${token.value}` } });
   const [c] = (await res.json()).items || [];
   if (!c) throw fail('There is no YouTube channel on that Google account.');
   tokens.set(c.id, token);
-  addAccount({ id: c.id, title: c.snippet.title, thumbnail: c.snippet.thumbnails?.default?.url, refreshToken: t.refresh_token });
+  addAccount({
+    id: c.id,
+    title: c.snippet.title,
+    handle: c.snippet.customUrl || '',
+    thumbnail: c.snippet.thumbnails?.default?.url,
+    refreshToken: t.refresh_token,
+    connectedAt: Date.now(),
+    authError: '',
+  });
 }
 
-// Connecting a channel again replaces its old sign-in. The newest connection becomes the one in use.
+// Instant, never-expiring connection by YouTube @handle, channel URL, or name (no Google OAuth client required).
+export async function connectByHandle(input) {
+  const q = String(input || '').trim();
+  if (!q) throw fail('Enter your YouTube @handle or channel link (e.g. @yourname).');
+  const ch = await channelReport(q, youtubeKey());
+  if (!ch?.id) throw fail('Could not find that YouTube channel. Double-check the @handle or link.');
+  const existing = getSettings().youtubeAccounts.find((x) => x.id === ch.id);
+  const account = {
+    ...(existing || {}),
+    id: ch.id,
+    title: ch.title || q,
+    handle: ch.handle || (q.startsWith('@') ? q : existing?.handle || ''),
+    thumbnail: ch.thumbnail || existing?.thumbnail || '',
+    connectedAt: existing?.connectedAt || Date.now(),
+  };
+  addAccount(account);
+  return account;
+}
+
+// Connecting a channel again merges/replaces its old entry cleanly. The newest connection becomes active.
 export function addAccount(account) {
-  saveYoutubeAccounts([...getSettings().youtubeAccounts.filter((x) => x.id !== account.id), account], account.id);
+  const prev = getSettings().youtubeAccounts.find((x) => x.id === account.id);
+  const merged = { ...(prev || {}), ...account };
+  if (account.refreshToken) delete merged.authError;
+  saveYoutubeAccounts([...getSettings().youtubeAccounts.filter((x) => x.id !== account.id), merged], account.id);
+}
+
+function patchAccount(id, patch) {
+  const { youtubeAccounts: list, youtubeChannel } = getSettings();
+  if (!list.some((x) => x.id === id)) return;
+  const next = list.map((x) => (x.id === id ? { ...x, ...patch } : x));
+  saveYoutubeAccounts(next, youtubeChannel?.id || next[0]?.id || null);
 }
 
 export function disconnect(id) {
@@ -73,18 +131,47 @@ export function useAccount(id) {
   saveYoutubeAccounts(list, id);
 }
 
-// No id: the channel in use.
+// No id: the channel in use. Persists rotated refresh tokens and flags Testing-mode 7-day expirations cleanly.
 export async function accessToken(id) {
   const { youtubeAccounts: list, youtubeChannel } = getSettings();
   const a = list.find((x) => x.id === (id || youtubeChannel?.id));
   if (!a) throw fail(id ? 'That YouTube channel is not connected.' : 'Connect your YouTube channel on the Settings page first.');
+  if (!a.refreshToken) {
+    throw Object.assign(
+      fail(`"${a.title}" is connected in quick @handle mode (never expires). Click "Sign in with Google" in Settings to unlock direct YouTube uploads & private watch-time metrics.`, 401),
+      { code: 'handle_only' }
+    );
+  }
   const known = tokens.get(a.id);
   if (known && known.expires > Date.now()) return known.value;
   const t = await tokenRequest({ refresh_token: a.refreshToken, grant_type: 'refresh_token' }).catch((e) => {
-    throw /expired|revoked|invalid_grant/i.test(e.message) ? fail(`The YouTube sign-in for "${a.title}" has expired. Connect it again in Settings.`, 401) : e;
+    if (/expired|revoked|invalid_grant/i.test(e.message)) {
+      const msg = `Google ended the sign-in for "${a.title}" (Google expires tokens after 7 days while your Google Cloud app is in Testing mode). Click "Publish App" once in Google Auth Platform → Audience so it never expires again, then click Sign in with Google.`;
+      patchAccount(a.id, { authError: 'expired_7d' });
+      throw Object.assign(fail(msg, 401), { code: 'oauth_expired', link: googleAudienceUrl() });
+    }
+    throw e;
   });
+  // Persist rotated refresh token if Google issued a new one, and clear any prior authError flag.
+  if (t.refresh_token || a.authError) {
+    patchAccount(a.id, { ...(t.refresh_token && { refreshToken: t.refresh_token }), authError: '' });
+  }
   tokens.set(a.id, { value: t.access_token, expires: Date.now() + (t.expires_in - 60) * 1000 });
   return t.access_token;
+}
+
+// Background keep-alive: proactively refreshes OAuth tokens every 12h while Vexel runs so active tokens stay healthy.
+const G = (globalThis.vexelYoutubeKeepAlive ??= {});
+export function startTokenKeepAlive() {
+  if (process.env.NODE_TEST_CONTEXT || G.timer) return;
+  const tick = async () => {
+    const list = (getSettings().youtubeAccounts || []).filter((a) => a.refreshToken);
+    for (const a of list) {
+      await accessToken(a.id).catch(() => {});
+    }
+  };
+  G.timer = setInterval(tick, 12 * 3600000);
+  G.timer.unref?.();
 }
 
 // Streams the browser's request body (the video file) straight to YouTube via a resumable upload.

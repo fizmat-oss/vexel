@@ -2,10 +2,13 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
+import { PUBLIC } from './paths.js';
 import { getSettings } from './settings.js';
 
 const API = process.env.ZERNIO_API || 'https://zernio.com/api/v1'; // the variable is for tests
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
+// "@Name" and "name" are the same TikTok account.
+export const plainAccount = (n) => String(n || '').replace(/^@/, '').toLowerCase();
 export const checkId = (id) => { if (!/^[0-9a-f]{24}$/i.test(id || '')) throw fail('Choose a TikTok account.'); return id; };
 
 async function call(path, { method = 'GET', body, headers } = {}) {
@@ -26,14 +29,54 @@ export async function accounts() {
   return (j.accounts || []).map((a) => ({ id: a._id, username: a.username || a.displayName || 'TikTok', followers: a.followersCount ?? a.currentFollowers ?? null }));
 }
 
-// Zernio's sign-in page for TikTok; the user logs in on TikTok itself.
-export async function connectUrl(req) {
+export async function instagramAccounts() {
+  const j = await call('/accounts?platform=instagram');
+  return (j.accounts || []).map((a) => ({
+    id: a._id,
+    username: a.username || a.displayName || 'Instagram',
+    followers: a.followersCount ?? a.currentFollowers ?? null,
+    accountType: a.accountType || a.metadata?.accountType || '',
+  }));
+}
+
+// Zernio's sign-in page for TikTok or Instagram; the user logs in directly on the platform.
+export async function connectUrl(req, platform = 'tiktok') {
+  const plat = platform === 'instagram' ? 'instagram' : 'tiktok';
   const { profiles = [] } = await call('/profiles');
   const p = profiles.find((x) => x.isDefault) || profiles[0];
   if (!p) throw fail('Your Zernio account has no profile yet. Open zernio.com once and create one.');
-  const { authUrl } = await call(`/connect/tiktok?${new URLSearchParams({ profileId: p._id, redirect_url: `http://${req.headers.host}/api/tiktok/callback` })}`);
+  const cb = plat === 'instagram' ? '/api/instagram/callback' : '/api/tiktok/callback';
+  const { authUrl } = await call(`/connect/${plat}?${new URLSearchParams({ profileId: p._id, redirect_url: `${PUBLIC || `http://${req.headers.host}`}${cb}` })}`);
   if (!/^https:\/\//.test(authUrl || '')) throw fail('Zernio did not return a sign-in link.', 502);
   return authUrl;
+}
+
+export function instagramPostBody(p, mediaUrl, cover) {
+  return {
+    content: (p.get('caption') || '').trim().slice(0, 2200),
+    mediaItems: [{ type: 'video', url: mediaUrl }],
+    platforms: [{
+      platform: 'instagram',
+      accountId: checkId(p.get('account')),
+      platformSpecificData: { contentType: 'reel', shareToFeed: true, ...(cover && { coverImageUrl: cover }) },
+    }],
+    publishNow: true,
+  };
+}
+
+export async function postInstagram(req, p, { key = crypto.randomUUID(), cover } = {}) {
+  const size = Number(req.headers['content-length']);
+  if (!size) throw fail('No video file received.');
+  const type = ['video/mp4', 'video/webm', 'video/quicktime'].includes(req.headers['content-type']) ? req.headers['content-type'] : 'video/mp4';
+  checkId(p.get('account'));
+  const m = await call('/media/presign', { method: 'POST', body: { filename: `reel-${Date.now()}.${{ 'video/webm': 'webm', 'video/quicktime': 'mov' }[type] || 'mp4'}`, contentType: type, size } });
+  if (!m.uploadUrl || !m.publicUrl) throw fail('Zernio did not accept the upload.', 502);
+  await put(m.uploadUrl, req, type, size);
+  const coverUrl = cover && await uploadCover(cover).catch(() => null);
+  const j = await call('/posts', { method: 'POST', body: instagramPostBody(p, m.publicUrl, coverUrl), headers: { 'Idempotency-Key': key } });
+  const r = j.post?.platforms?.[0] || {};
+  if (r.status === 'failed' || j.post?.status === 'failed') throw fail(`Instagram refused the Reel: ${r.errorMessage || 'no reason given'}`, 502);
+  return { status: r.status || j.post?.status || 'sent', url: r.platformPostUrl || null };
 }
 
 export const creatorInfo = (id) => call(`/accounts/${checkId(id)}/tiktok/creator-info?mediaType=video`);

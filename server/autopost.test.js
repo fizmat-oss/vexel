@@ -7,6 +7,8 @@ import path from 'node:path';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gl-posts-'));
 process.env.GROWTHLAB_POSTS = path.join(root, 'posts');
 process.env.GROWTHLAB_SETTINGS = path.join(root, 'settings.json');
+process.env.CLIPNAUT_FIREFOX_KNOWN = path.join(root, 'firefox-accounts.json'); // never the user's own list
+process.env.CLIPNAUT_FIREFOX_PROFILES = path.join(root, 'no-firefox'); // Firefox posting off here: Chrome gets every account
 fs.writeFileSync(process.env.GROWTHLAB_SETTINGS, JSON.stringify({ youtubeAccounts: [{ id: 'A', title: 'Mine' }] }));
 const ap = await import('./autopost.js');
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -18,6 +20,37 @@ const put = (x) => {
   fs.writeFileSync(path.join(DIR, 'post.json'), JSON.stringify({ id: ID, createdAt: 1, status: 'review', yt: [], tt: {}, results: {}, errors: {}, ...x }));
 };
 const get = () => ap.posts().find((p) => p.id === ID);
+
+test('a yt-dlp name lookup failure counts as no internet, a missing video does not', () => {
+  assert.ok(ap.isOffline("yt-dlp failed: Unable to download API page: Failed to resolve 'www.youtube.com' ([Errno 11002] getaddrinfo failed)"));
+  assert.ok(!ap.isOffline('yt-dlp failed: ERROR: [youtube] x: This video is not available'));
+  assert.ok(ap.isOffline('Could not reach https://integrate.api.nvidia.com/v1: Connect Timeout Error'));
+});
+
+test('a used-up search tries other orders, then longer periods', () => {
+  const s = ap.searchSteps(30);
+  assert.deepEqual(s[0], { days: 30, order: null });
+  assert.deepEqual(s.map((x) => x.days), [30, 30, 30, 90, 90, 90, 365, 365, 365]);
+  assert.deepEqual(ap.searchSteps(365), [{ days: 365, order: null }, { days: 365, order: 'relevance' }, { days: 365, order: 'date' }]);
+});
+
+test('a post saved twice with the same time stamp is never read stale', () => {
+  put({ title: 'old' });
+  const f = path.join(DIR, 'post.json');
+  fs.utimesSync(f, 1000, 1000);
+  assert.equal(get().title, 'old');
+  ap.edit({ id: ID, title: 'new', action: 'draft' });
+  fs.utimesSync(f, 1000, 1000); // Windows can give both writes the same time
+  assert.equal(get().title, 'new');
+});
+
+test('"Post again" waits while a Chrome is still uploading, so a TikTok is never handed out twice', () => {
+  put({ status: 'error', title: 'T', ext: ['@x', '@y'], extAuto: true, claims: { '@x': Date.now() - 60000, '@y': Date.now() - 60000 }, errors: { 'ext:@x': 'Nothing was posted.' } });
+  assert.deepEqual(ap.uploading(get()), ['@y']); // @x answered (failed), @y is still busy
+  assert.throws(() => ap.edit({ id: ID, title: 'T', ext: '@x, @y', extAuto: true, action: 'now' }), /still posting this to @y/);
+  put({ status: 'error', title: 'T', ext: ['@x'], extAuto: true, claims: { '@x': Date.now() - 45 * 60000 }, errors: {} }); // Chrome went quiet long ago
+  assert.deepEqual(ap.uploading(get()), []);
+});
 
 test('what the AI writes is cut to the limits and cleaned', () => {
   const w = ap.tidyWriting({ title: `<b>${'x'.repeat(200)}`, description: 'a <b>', tags: ['#one', 'one', ...Array(80).fill().map((_, i) => `tag number ${i}`)], caption: 'hi\n#x' });
@@ -77,6 +110,9 @@ test('niche automations need a niche or channel, and days', () => {
   assert.throws(() => ap.saveAutomation({ ...b, niche: 'x', every: 'week' }), /day/);
   const a = ap.saveAutomation({ ...b, niche: 'space, ocean', make: { minLen: 30, maxLen: 60 } });
   assert.deepEqual([a.niche, a.free, a.auto, a.make.maxLen], [['space', 'ocean'], true, false, 60]);
+  const long = ap.saveAutomation({ ...a, make: { minLen: 600, maxLen: 5000 } }).make;
+  assert.deepEqual([long.minLen, long.maxLen], [600, 1200]);
+  ap.saveAutomation(a);
   assert.equal(ap.saveAutomation({ ...a, name: 'N' }).id, a.id);
 });
 
@@ -126,16 +162,36 @@ test('TikToks posted by hand keep a post waiting until each is marked', async ()
 
 test('the extension gets a due TikTok once, only with the agreement, and its answer settles the post', () => {
   put({ status: 'handoff', handoffAt: Date.now(), ext: ['@x'], extAuto: false });
-  assert.equal(ap.extNext({ account: '@x', version: '1.2' }).id, null);
+  assert.equal(ap.extNext({ account: '@x', version: '1.2', browser: 'firefox' }).id, null);
+  assert.deepEqual(ap.extWaiting(), []);
   put({ status: 'handoff', handoffAt: Date.now(), ext: ['@x', '@y'], extAuto: true });
-  assert.equal(ap.extNext({ account: '@z', version: '1.2' }).id, null);
-  assert.equal(ap.extNext({ account: 'X', version: '1.2' }).account, '@x');
-  assert.equal(ap.extNext({ account: '@x', version: '1.2' }).id, null);
+  assert.deepEqual(ap.extWaiting(), ['@x', '@y']); // their Chrome is opened if it is closed
+  assert.equal(ap.extNext({ account: '@z', version: '1.2', browser: 'firefox' }).id, null);
+  assert.equal(ap.extNext({ account: '@x', version: '1.2', browser: 'firefox', busy: true }).id, null); // Firefox busy with another job: only noted
+  assert.ok(ap.seen().some((s) => s.account === '@x' && s.browser === 'firefox'));
+  assert.equal(ap.extNext({ account: 'X', version: '1.2', browser: 'firefox' }).account, '@x');
+  assert.deepEqual(ap.extWaiting(), ['@y']);
+  assert.equal(ap.extNext({ account: '@x', version: '1.2', browser: 'firefox' }).id, null);
   assert.throws(() => ap.extResult({ id: ID, account: '@y' }), /Nothing was waiting/);
   assert.equal(ap.extResult({ id: ID, account: '@x' }).status, 'handoff');
-  ap.extNext({ account: '@y', version: '1.2' });
+  ap.extNext({ account: '@y', version: '1.2', browser: 'firefox' });
   assert.equal(ap.extResult({ id: ID, account: '@y', error: 'no' }).status, 'error');
   assert.equal(ap.postedByHand({ id: ID, account: '@y' }).status, 'posted');
+});
+
+test("a TikTok that failed before Post was pressed is handed out once more, 5 minutes later; after Post never", () => {
+  const now = Date.now();
+  put({ status: 'handoff', handoffAt: now - 60000, ext: ['@x'], extAuto: true });
+  ap.extNext({ account: '@x', version: '1.2', browser: 'firefox' });
+  assert.equal(ap.extResult({ id: ID, account: '@x', error: "TikTok's upload box was not found. Add the video by hand." }, now).status, 'handoff');
+  assert.equal(ap.extNext({ account: '@x', version: '1.2', browser: 'firefox' }).id, null); // not before 5 minutes
+  assert.deepEqual(ap.extWaiting(now + 6 * 60000), ['@x']);
+  put({ ...get(), handoffAt: now - 1000 }); // the 5 minutes are over
+  assert.equal(ap.extNext({ account: '@x', version: '1.2', browser: 'firefox' }).id, ID);
+  assert.equal(ap.extResult({ id: ID, account: '@x', error: "TikTok's upload box was not found." }).status, 'error'); // only once
+  put({ status: 'handoff', handoffAt: now - 60000, ext: ['@x'], extAuto: true, claims: {}, retried: {} });
+  ap.extNext({ account: '@x', version: '1.2', browser: 'firefox' });
+  assert.equal(ap.extResult({ id: ID, account: '@x', error: 'Post was pressed, but TikTok did not confirm it.' }).status, 'error'); // may be posted: a person looks
 });
 
 test('a TikTok Chrome never took, or took and went quiet, becomes a problem and is not retried', () => {
@@ -157,4 +213,20 @@ test('an automation with the agreement schedules its browser TikToks; Zernio one
   assert.deepEqual([get().status, get().ext, get().tt, get().extAuto], ['scheduled', ['@x'], {}, true]);
   const other = ap.posts().find((p) => p.id !== ID && p.autoId === a.id);
   assert.deepEqual([other.status, other.ext, other.tt], ['review', [], tt]);
+});
+
+test('another automation cannot take the same YouTube slot during rendering or a manual move', () => {
+  const a = ap.saveAutomation({times:['10:00'], yt:['A'], auto:true});
+  const other = '22222222-2222-4222-8222-222222222222';
+  const folder = path.join(root, 'posts', other);
+  const at = Date.now() + 7200000;
+  fs.mkdirSync(folder, {recursive:true});
+  fs.writeFileSync(path.join(folder,'post.json'), JSON.stringify({
+    id:other, autoId:'different', status:'scheduled', yt:['A'], tt:{}, createdAt:1, at
+  }));
+  put({autoId:a.id, yt:['A'], at});
+  assert.throws(() => ap.move({id:ID,at}), /already has a post/);
+  ap.plan(a,get());
+  assert.notEqual(get().at,at);
+  assert.equal(get().status,'scheduled');
 });

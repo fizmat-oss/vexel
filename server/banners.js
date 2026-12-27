@@ -10,7 +10,7 @@ import { DATA } from './paths.js';
 const ROOT = path.join(DATA, 'banners');
 fs.mkdirSync(ROOT, { recursive: true });
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
-const TYPES = ['image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'];
+const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'];
 const dir = (id) => path.join(ROOT, checkId(id));
 const write = (b) => fs.writeFileSync(path.join(dir(b.id), 'banner.json'), JSON.stringify(b, null, 2));
 
@@ -21,6 +21,13 @@ export function get(id) {
   }
 }
 export const mediaPath = (id) => path.join(dir(id), 'media');
+// A copy with its own id, so one automation can change it without changing the others.
+export function copy(id, name) {
+  const b = get(id), c = { ...b, id: crypto.randomUUID(), createdAt: Date.now(), version: Date.now(), name: String(name || `${b.name} (copy)`).slice(0, 60) };
+  fs.cpSync(dir(id), dir(c.id), { recursive: true });
+  write(c);
+  return c;
+}
 export const list = () => fs.readdirSync(ROOT).flatMap((id) => { try { return [get(id)]; } catch { return []; } }).sort((a, b) => b.createdAt - a.createdAt);
 
 const num = (v, min, max, d) => (v !== '' && v != null && Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : d);
@@ -29,12 +36,12 @@ const one = (v, all) => (all.includes(v) ? v : all[0]);
 export function cleanBanner(s = {}) {
   return {
     name: String(s.name || 'Banner').trim().slice(0, 60) || 'Banner',
-    chroma: !!s.chroma, chromaColor: hex(s.chromaColor, '#00ff00'), similarity: num(s.similarity, 0.01, 0.6, 0.15), blend: num(s.blend, 0, 0.5, 0.05),
+    chroma: !!s.chroma, chromaColor: hex(s.chromaColor, '#00ff00'), similarity: num(s.similarity, 0.01, 0.6, 0.15), blend: num(s.blend, 0, 0.5, 0.05), despill: !!s.despill,
     size: num(s.size, 5, 100, 80), x: num(s.x, 0, 100, 50), y: num(s.y, 0, 100, 50), opacity: num(s.opacity, 5, 100, 100),
     at: num(s.at, 0, 100, 50), seconds: num(s.seconds, 0.5, 30, 3), fade: num(s.fade, 0, 2, 0.3),
     mode: one(s.mode, ['overlay', 'pause', 'end']), // video keeps playing / pauses then continues / pauses and the clip ends
     motion: one(s.motion, ['none', 'left', 'right', 'top', 'bottom']), // where it slides in from
-    dim: num(s.dim, 0, 90, 0), volume: num(s.volume, 0, 200, 100),
+    dim: num(s.dim, 0, 90, 0), blur: !!s.blur, volume: num(s.volume, 0, 200, 100),
     text: s.text && typeof s.text === 'object' ? {
       value: String(s.text.value || '').slice(0, 200), color: hex(s.text.color, '#ffffff'), bg: hex(s.text.bg, '#2b6ff5'),
       font: /^[\w .-]{1,50}$/.test(s.text.font || '') ? s.text.font : 'Arial Black', radius: num(s.text.radius, 0, 100, 40),
@@ -51,13 +58,13 @@ export async function probe(file) {
 }
 
 async function store(id, data, type) {
-  if (!TYPES.includes(type)) throw fail('Use a PNG, JPG, GIF, MP4, WebM or MOV file.');
+  if (!TYPES.includes(type)) throw fail('Use a PNG, JPG, WebP, GIF, MP4, WebM or MOV file.');
   const tmp = `${mediaPath(id)}.new`;
   fs.writeFileSync(tmp, data);
   try {
     const m = await probe(tmp);
     fs.renameSync(tmp, mediaPath(id));
-    return { type, kind: type === 'image/png' || type === 'image/jpeg' ? 'image' : 'video', media: m };
+    return { type, kind: type === 'image/png' || type === 'image/jpeg' || type === 'image/webp' ? 'image' : 'video', media: m };
   } catch (e) { fs.rmSync(tmp, { force: true }); throw fail(e.status === 400 ? e.message : 'That file could not be read as an image or video.'); }
 }
 
@@ -104,8 +111,17 @@ export function bannerGraph(b, clip, media) {
     else g.push('[pre]null[base]', '[apre]anull[snd]');
   }
   const on = `enable='between(t,${S},${f(S + D)})'`;
-  if (b.dim) g.push(`[base]drawbox=c=black@${b.dim / 100}:t=fill:${on}[dimmed]`);
-  const key = b.chroma ? `chromakey=0x${b.chromaColor.slice(1)}:${b.similarity}:${b.blend},` : '';
+  let baseLabel = 'base';
+  if (b.blur && b.mode !== 'overlay') {
+    g.push(`[${baseLabel}]boxblur=20:3:${on}[blurred]`);
+    baseLabel = 'blurred';
+  }
+  if (b.dim) {
+    g.push(`[${baseLabel}]drawbox=c=black@${b.dim / 100}:t=fill:${on}[dimmed]`);
+    baseLabel = 'dimmed';
+  }
+  const despillType = parseInt(b.chromaColor.slice(5, 7), 16) > parseInt(b.chromaColor.slice(3, 5), 16) ? 'blue' : 'green';
+  const key = b.chroma ? `chromakey=0x${b.chromaColor.slice(1)}:${b.similarity}:${b.blend},${b.despill ? `despill=type=${despillType}:mix=0.5:expand=0,` : ''}` : '';
   const fade = Math.min(b.fade, D / 2);
   const fades = fade ? `,fade=in:st=0:d=${f(fade)}:alpha=1,fade=out:st=${f(D - fade)}:d=${f(fade)}:alpha=1` : '';
   const w = Math.round(clip.width * b.size / 100);
@@ -115,7 +131,7 @@ export function bannerGraph(b, clip, media) {
   const k = `pow(1-min(1,max(0,(t-${S})/0.4)),3)`; // slides in over 0.4 s, easing out
   const x = { left: `${X}-(${X}+w)*${k}`, right: `${X}+(W-${X})*${k}` }[b.motion] || X;
   const y = { top: `${Y}-(${Y}+h)*${k}`, bottom: `${Y}+(H-${Y})*${k}` }[b.motion] || Y;
-  g.push(`[${b.dim ? 'dimmed' : 'base'}][ban]overlay=x='${x}':y='${y}':eof_action=pass:${on},format=yuv420p[v]`);
+  g.push(`[${baseLabel}][ban]overlay=x='${x}':y='${y}':eof_action=pass:${on},format=yuv420p[v]`);
   if (media.audio && b.volume) {
     g.push(`[1:a]atrim=0:${f(D)},asetpts=PTS-STARTPTS,volume=${b.volume / 100},aresample=48000,adelay=${Math.round(S * 1000)}:all=1[bs]`,
       '[snd]aresample=48000[s48]', '[s48][bs]amix=inputs=2:duration=first:normalize=0[a]');

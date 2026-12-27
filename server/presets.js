@@ -3,12 +3,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DATA } from './paths.js';
+import { DATA, writeJson } from './paths.js';
 
 const FILE = path.join(DATA, 'presets.json');
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 export const list = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return []; throw e; } };
-const save = (x) => { fs.writeFileSync(`${FILE}.tmp`, JSON.stringify(x, null, 1)); fs.renameSync(`${FILE}.tmp`, FILE); };
+const save = (x) => writeJson(FILE, x, { space: 1 });
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined);
 
 // The values are only handed back to the same forms; they are checked when a video is made. Saving under a used name replaces it.

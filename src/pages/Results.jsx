@@ -29,7 +29,7 @@ const day = (t) => new Date(t).toLocaleString(undefined, { day: 'numeric', month
 // Total views over time, one line; hover shows the number at that reading.
 function Timeline({ points }) {
   const [at, setAt] = useState(null);
-  if (points.length < 2) return <p className="muted">The chart appears after numbers have been read twice (every 3 hours while Clipnaut runs).</p>;
+  if (points.length < 2) return <p className="muted">The chart appears after numbers have been read twice (every 3 hours while Vexel runs).</p>;
   const W = 640, H = 200, L = 46, R = 12, T = 12, B = 26, max = Math.max(1, ...points.map((p) => p.views)), t0 = points[0].t, t1 = points.at(-1).t;
   const x = (t) => L + ((t - t0) / Math.max(1, t1 - t0)) * (W - L - R), y = (v) => T + (1 - v / max) * (H - T - B);
   const line = points.map((p) => `${x(p.t).toFixed(1)},${y(p.views).toFixed(1)}`).join(' ');
@@ -64,7 +64,7 @@ export default function Results() {
   const rows = [...d.rows].sort((a, b) => b[sort] - a[sort]), one = d.channels.find((c) => c.name === account);
   return (
     <>
-      <p className="muted">How the videos posted from Clipnaut are doing. Numbers are read every 3 hours while it runs: YouTube from its API, TikTok from each account's public page. Automations that make AI videos learn from the best ones.</p>
+      <p className="muted">How the videos posted from Vexel are doing. Numbers are read every 3 hours while it runs: YouTube from its API, TikTok from each account's public page. Automations that make AI videos learn from the best ones.</p>
       {d.channels.length > 0 && (
         <div className="filters" role="group" aria-label="Channel">
           <button className={`chip-btn ${!account ? 'on' : ''}`} aria-pressed={!account} onClick={() => setAccount('')}>All channels</button>
@@ -89,7 +89,7 @@ export default function Results() {
           <h2>Try these next</h2><div className="idea-list">{advice.ideas.map((i) => <a key={i} className="chip-btn button" href={`#/studio?topic=${encodeURIComponent(i)}`}>{i}</a>)}</div>
         </section>
       )}
-      {!d.rows.length && <p className="notice">No numbers yet. They appear after a video is posted from Auto post; press "Get new numbers" to read them now.</p>}
+      {!d.rows.length && <p className="notice">No numbers yet. They appear after a video is posted from Vexel; press "Get new numbers" to read them now.</p>}
       {d.rows.length > 0 && (
         <>
           <section className="panel"><h2>Total views{one ? '' : ' of all channels'}, over time</h2><Timeline points={d.timeline} /></section>

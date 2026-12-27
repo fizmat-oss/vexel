@@ -1,0 +1,14 @@
+# Vexel in Docker on your own computer:
+#   docker compose up -d
+#   docker compose logs vexel      (shows your private link)
+services:
+  vexel:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports: ["127.0.0.1:5174:5174"] # only this computer
+    volumes: ["vexel-data:/data"]
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:-} # optional: fast speech-to-text (console.groq.com)
+volumes:
+  vexel-data:

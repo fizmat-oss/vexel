@@ -1,18 +1,18 @@
 // How posted videos do: views, likes and comments, read every few hours from YouTube (API) and TikTok (public profile page).
 // Kept in <data folder>/posts/results.json under "<post id>|<account>".
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { run } from './ffmpeg.js';
 import { yt } from './youtube.js';
 import { getSettings } from './settings.js';
 import { similarity } from './guard.js';
+import { generate } from './ai.js';
 import * as tiktok from './tiktok.js';
-import { DATA } from './paths.js';
+import { DATA, readJson, writeJson } from './paths.js';
+import { learn } from './peakcut.js';
 
 const FILE = path.join(process.env.GROWTHLAB_POSTS || path.join(DATA, 'posts'), 'results.json');
-const read = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return { last: 0, rows: {} }; } };
-const save = (x) => { fs.writeFileSync(`${FILE}.tmp`, JSON.stringify(x)); fs.renameSync(`${FILE}.tmp`, FILE); };
+const read = () => readJson(FILE, { last: 0, rows: {} });
+const save = (x) => writeJson(FILE, x, { space: 0 });
 const HOUR = 3600000;
 
 export function record(rows, key, n, now = Date.now()) {
@@ -27,7 +27,7 @@ export function matchTikTok(post, at, videos) {
 }
 
 // Public numbers of an account's newest videos.
-async function tiktokVideos(name) {
+export async function tiktokVideos(name) {
   if (!/^[\w.]{2,24}$/.test(name)) return [];
   const j = JSON.parse(await run('yt-dlp', ['--ignore-config', '--no-warnings', '--flat-playlist', '--playlist-end', '60', '-J', `https://www.tiktok.com/@${name}`]));
   return (j.entries || []).map((e) => ({ id: String(e.id), caption: e.title || e.description || '', at: (e.timestamp || 0) * 1000, views: e.view_count || 0, likes: e.like_count || 0, comments: e.comment_count || 0 }));
@@ -62,6 +62,7 @@ export async function collect(posts) {
   }
   x.last = Date.now(); x.problems = problems;
   save(x);
+  try { learn(report(posts).rows); } catch { /* the weights only tune clip picking */ }
   return x;
 }
 
@@ -90,7 +91,7 @@ export function report(posts, account) {
     const [id, account] = k.split('|'), p = by.get(id);
     if (!p) return [];
     const at = p.results?.[account]?.at || p.postedAt || r.at;
-    return [{ id, account: r.name || channel.get(account) || account.replace(/^ext:/, ''), title: p.title, at, seconds: Math.round(p.seconds || 0), automation: p.automation || 'By hand', kind: p.ai ? 'AI video' : 'Clip', platform: r.platform, url: r.url, views: r.views, likes: r.likes, comments: r.comments, warning: r.warning, history: r.history }];
+    return [{ id, account: r.name || channel.get(account) || account.replace(/^ext:/, ''), title: p.title, at, seconds: Math.round(p.seconds || 0), automation: p.automation || 'By hand', kind: p.ai ? 'AI video' : 'Clip', platform: r.platform, url: r.url, signals: p.signals, views: r.views, likes: r.likes, comments: r.comments, warning: r.warning, history: r.history }];
   }).sort((a, b) => b.at - a.at);
   for (const r of all) r.day = Math.max(0, viewsAt(r, Date.now()) - viewsAt(r, Date.now() - DAY)); // views won in the last 24 hours
   const channels = group(all, (r) => `${r.platform} ${r.account}`).sort((a, b) => b.count - a.count);
@@ -111,7 +112,7 @@ export function report(posts, account) {
 const DAY = 24 * HOUR;
 const short = (n) => Intl.NumberFormat('en', { notation: 'compact' }).format(n || 0);
 // A video's views at a moment: 0 before it was posted, else its last reading before then. Before its first reading
-// the first reading is the best guess: views it won before Clipnaut read it are never counted as new.
+// the first reading is the best guess: views it won before Vexel read it are never counted as new.
 const viewsAt = (r, t) => (t < (r.at || 0) ? 0 : (r.history.filter(([h]) => h <= t).at(-1) || r.history[0])?.[1] || 0);
 
 // Views won in the last day and in the day before it. A platform can show fewer views later (hidden ones): never below 0.
@@ -144,7 +145,7 @@ export function insights(r) {
   const accounts = top(r.accounts);
   if (!r.account && accounts.length > 1 && accounts[0].views >= 1.5 * accounts.at(-1).views && accounts[0].views >= 10) out.push({ text: `${accounts[0].name} does best: ${short(accounts[0].views)} views per video (${accounts.at(-1).name}: ${short(accounts.at(-1).views)}).` });
   const [hour] = top(r.hours);
-  if (hour && r.hours.length > 1 && hour.views >= 1.3 * avg && avg > 0) out.push({ text: `Posts around ${hour.name} do best: ${times(hour.views, avg)} your average.`, href: '#/autopost', label: 'Times' });
+  if (hour && r.hours.length > 1 && hour.views >= 1.3 * avg && avg > 0) out.push({ text: `Posts around ${hour.name} do best: ${times(hour.views, avg)} your average.`, href: '#/automations', label: 'Times' });
   const [length] = top(r.lengths);
   if (length && r.lengths.length > 1 && length.views >= 1.3 * avg && avg > 0) out.push({ text: `Videos ${/^(Under|Over)/.test(length.name) ? length.name.toLowerCase() : `of ${length.name}`} do best: ${times(length.views, avg)} your average.` });
   const best = r.best[0];
@@ -161,6 +162,29 @@ export function recap(posts, jobs, now = Date.now()) {
     made: jobs.filter((x) => x.status === 'done' && x.createdAt > since).length,
     streak: j.streak, posts: j.posts, total: j.views, goal: j.goal, progress: j.progress, insights: insights(r),
   };
+}
+
+// How one account or automation does, 0-100: its last two weeks against its own average, and its average against
+// the middle of all the user's accounts (others: average views per video of each). Under 5 videos it is too early.
+export function health(rows, others = [], now = Date.now()) {
+  const per = (l) => l.reduce((s, r) => s + r.views, 0) / Math.max(1, l.length);
+  if (rows.length < 5) return { score: null, status: 'new', avg: Math.round(per(rows)), reasons: [`${rows.length} video${rows.length === 1 ? '' : 's'} with numbers so far: too early to judge.`] };
+  const avg = per(rows), recent = rows.filter((r) => now - r.at < 14 * DAY), lately = recent.length >= 2 ? per(recent) : avg;
+  const mid = [...others].sort((x, y) => x - y)[Math.floor(others.length / 2)] ?? avg;
+  const score = Math.max(0, Math.min(100, Math.round(50 + 20 * Math.log2((lately + 1) / (avg + 1)) + 20 * Math.log2((avg + 1) / (mid + 1)))));
+  return {
+    score, status: score >= 60 ? 'good' : score >= 35 ? 'ok' : 'bad', avg: Math.round(avg),
+    reasons: [`${short(avg)} views per video; the middle of your accounts gets ${short(mid)}.`,
+      recent.length >= 2 ? `Last two weeks: ${short(lately)} per video, ${lately >= avg ? 'up' : 'down'} ${Math.abs(Math.round(100 * (lately / Math.max(1, avg) - 1)))}% from its average.` : 'Fewer than 2 videos in the last two weeks.'],
+  };
+}
+
+// "What should I change?": the AI reads the numbers of a report (one channel or all).
+export function advice(r) {
+  if (r.rows.length < 3) throw Object.assign(new Error('At least 3 posted videos with numbers are needed first.'), { status: 400 });
+  const pick = ({ title, views, likes, comments, seconds, kind, platform, at }) => ({ title, views, likes, comments, seconds, kind, platform, posted: new Date(at).toString().slice(0, 21) });
+  const best = [...r.rows].sort((a, b) => b.views - a.views);
+  return generate('advice', { best: best.slice(0, 8).map(pick), worst: best.slice(-5).map(pick), averageViewsByHour: r.hours, byWeekday: r.weekdays, byLength: r.lengths, byKind: r.kinds }, { strong: true });
 }
 
 // Titles that did best for one automation: the AI learns from them.

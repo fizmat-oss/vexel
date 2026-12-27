@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/banner.png" alt="Clipnaut: your AI crew for viral Shorts and TikToks" width="100%"></p>
+<p align="center"><img src="docs/banner.png" alt="Vexel: your AI crew for viral Shorts and TikToks" width="100%"></p>
 
 <p align="center">
   <b>Make original AI videos from just a topic, cut long videos into viral clips, and let them post themselves to YouTube and TikTok, every day.</b><br>
-  Free, open source and private: everything runs on your own PC, with free AI services.
+  Free, open source and private: everything runs on your own computer (Windows, Mac or Linux), with free AI services.
 </p>
 
 <p align="center">
@@ -15,17 +15,17 @@
 
 ---
 
-## ✨ What Clipnaut does
+## ✨ What Vexel does
 
 | | |
 |---|---|
 | 🎬 **AI video studio** | Write a topic and get a finished vertical video: facts from Wikipedia, a script, a natural narrator, a picture for every scene, subtitles, music and effects. Nothing is taken from other creators. |
-| ✂️ **Viral clips** | Upload a long video or paste a YouTube, Twitch or Kick link. Clipnaut listens to it, finds the strongest moments and cuts vertical clips with word-by-word subtitles. |
+| ✂️ **Viral clips** | Upload a long video or paste a YouTube, Twitch or Kick link. Vexel listens to it, finds the strongest moments and cuts vertical clips with word-by-word subtitles. |
 | 🤖 **Posts by itself** | Automations make new videos every day and post them to YouTube and TikTok at your times, on the days you pick. AI writes every title, description, tag, caption and thumbnail. |
-| 🛡️ **Quality guard** | Before anything posts by itself, Clipnaut checks it: copies of earlier posts, silent or black videos, words you blocked, unchecked facts. Anything suspicious waits for you. |
+| 🛡️ **Quality guard** | Before anything posts by itself, Vexel checks it: copies of earlier posts, silent or black videos, words you blocked, unchecked facts. Anything suspicious waits for you. |
 | 📊 **Results that teach** | Views, likes and comments of every post, per channel, with charts. Home shows the views you won in the last 24 hours, your posting streak, your next goal and plain tips from your numbers. The AI learns from your best videos. |
 | 📡 **Trend radar** | What people read about today (Wikipedia's trending pages, the news, this day in history), picked for your niche by the AI as video ideas. AI automations use them first, so your videos come out while a topic is hot. |
-| 📱 **Phone app** | Open Clipnaut from anywhere through a private, locked link and add it to your home screen. A Telegram bot tells you what was posted and what needs you. |
+| 📱 **Phone app** | Open Vexel from anywhere through a private, locked link and add it to your home screen. A Telegram bot tells you what was posted and what needs you. |
 | 🎨 **Your style** | Subtitle fonts, colors and animations, split-screen "satisfying" videos, banners, music, progress bar, pause cutting, zooms. Save it all as a *look* and reuse it. |
 | 🔎 **Growth tools** | Outliers, keyword research, channel analyzer, video optimizer, title scorer, AI writer, AI thumbnails, voice cloning and an AI coach. |
 
@@ -42,17 +42,19 @@
 <tr><td align="center"><b>Calendar:</b> drag posts to another day</td><td align="center"><b>Finished videos</b>, ready to post</td></tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/phone.png" alt="Clipnaut on a phone: home, a video, the calendar" width="90%"></p>
+<p align="center"><img src="docs/screenshots/phone.png" alt="Vexel on a phone: home, a video, the calendar" width="90%"></p>
 
-<sub>Screenshots use demo data: a made-up channel and sample videos made with Clipnaut.</sub>
+<sub>Screenshots use demo data: a made-up channel and sample videos made with Vexel.</sub>
 
 ---
 
 ## 🚀 Quick start
 
-Clipnaut runs on your own Windows PC; your browser shows it. It was made and tested on **Windows 10/11**. The core also runs with `npm run dev` on macOS and Linux, but a few extras (Windows alerts, keeping the PC awake, the Windows voice, `start.cmd`) are Windows-only.
+Vexel runs on your own computer and your browser shows it. Choose your system:
 
-**1. Install the tools** (one time). Open PowerShell and run:
+### Windows 10 / 11
+
+**1. Install the tools** (one time). Open PowerShell and run these one by one:
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -61,22 +63,81 @@ winget install Gyan.FFmpeg
 winget install yt-dlp.yt-dlp
 ```
 
-Then close PowerShell and open it again, so it finds them.
+Close PowerShell and open it again, so it finds them.
 
-**2. Get Clipnaut:**
+**2. Get Vexel:**
 
 ```powershell
-git clone https://github.com/fizmat-oss/clipnaut0.git clipnaut
-cd clipnaut
+git clone https://github.com/fizmat-oss/clipnaut0.git vexel
 ```
 
-**3. Start it:** double-click **`start.cmd`** in the `clipnaut` folder. The first start installs everything (a minute or two), then your browser opens **http://localhost:5173**. Keep the black window open while you use Clipnaut; closing it stops Clipnaut. If you prefer a terminal: `npm install`, then `npm run dev`.
+**3. Start it:** double-click **`start.cmd`** in the `vexel` folder.
 
-**4. Add a free AI key:** in Clipnaut open **Settings**, choose **OpenAI-compatible**, keep NVIDIA NIM, paste a free key from [build.nvidia.com](https://build.nvidia.com) (see [AI](#ai-required)) and press **Save settings**.
+### macOS
+
+**1. Install the tools** (one time). Install [Homebrew](https://brew.sh), then in Terminal run:
+
+```bash
+brew install node git ffmpeg-full yt-dlp
+```
+
+It must be `ffmpeg-full`: the normal `ffmpeg` of Homebrew cannot draw subtitles.
+
+**2. Get Vexel** (your home folder is a good place; macOS protects Desktop and Documents, which can stop *start at sign-in*):
+
+```bash
+cd ~ && git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+```
+
+**3. Start it:** double-click **`start.command`** in the `vexel` folder, or run `~/vexel/start.sh`.
+
+### Linux (Ubuntu, Debian, Mint)
+
+**1. Install the tools** (one time):
+
+```bash
+sudo apt install -y git curl ffmpeg espeak-ng python3
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
+mkdir -p ~/.local/bin && curl -fL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o ~/.local/bin/yt-dlp && chmod +x ~/.local/bin/yt-dlp
+```
+
+(The yt-dlp in Ubuntu's own store is too old for YouTube.) On other systems install the same programs with your package manager.
+
+**2. Get and start Vexel:**
+
+```bash
+git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+./vexel/start.sh
+```
+
+### Docker (any system)
+
+Everything is inside, also voices and speech-to-text, so you do not need VoiceStudio:
+
+```bash
+git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+cd vexel
+docker compose up -d
+docker compose logs vexel
+```
+
+Open the private link that the last command shows. The TikTok browser extension does not work with the Docker version.
+
+### Then, on every system
+
+The first start installs everything (a minute or two), then your browser opens **http://localhost:5173**. Keep the window open while you use Vexel; closing it stops Vexel.
+
+**Add a free AI key:** in Vexel open **Settings**, choose **OpenAI-compatible**, keep NVIDIA NIM, paste a free key from [build.nvidia.com](https://build.nvidia.com) (see [AI](#ai-required)) and press **Save settings**.
 
 That is enough for the AI writer, title scorer and thumbnails. Each other feature needs one of the services below; the **Home** page shows what is missing.
 
-**What your PC needs:** 8 GB of memory works; 16 GB is better for AI videos, because the voice model alone uses about 6 GB. About 10 GB of free disk space for videos.
+**What your computer needs:** 8 GB of memory works; 16 GB is better for AI videos, because the voice model alone uses about 6 GB. About 10 GB of free disk space for videos.
+
+**To update Vexel later:** run `git pull` and `npm install` in the `vexel` folder and start it again. Your data is kept somewhere else, so it stays.
+
+### Do not want to install anything?
+
+Vexel can also run on a server and open in any browser. [HOSTING.md](HOSTING.md) explains how to run it for yourself or for paying customers.
 
 ---
 
@@ -100,22 +161,22 @@ Everything below is free (or has a free tier). Keys are pasted in **Settings** a
 1. Sign up at [build.nvidia.com](https://build.nvidia.com) and press **Get API Key** on any model page. The key starts with `nvapi-`.
 2. In **Settings → AI**, choose **OpenAI-compatible**, keep the NVIDIA NIM address, paste the key, press **Load models** and choose a model (for example `nvidia/nemotron-3.5-lightning-30b-a3b`). Save.
 
-With an NVIDIA key, Clipnaut automatically uses NVIDIA's much bigger free model (`nemotron-3-ultra`) where quality matters most: scripts, post texts and picking clips. Your chosen model does everything else and takes over when the big one is busy.
+With an NVIDIA key, Vexel automatically uses NVIDIA's much bigger free model (`nemotron-3-ultra`) where quality matters most: scripts, post texts and picking clips. Your chosen model does everything else and takes over when the big one is busy.
 
 **Other options:** any OpenAI-compatible service works the same way (OpenAI, Groq, OpenRouter, or a local model in Ollama or LM Studio): choose it, paste the key, pick a model. Or choose **Claude** and paste an Anthropic API key.
 
 ### VoiceStudio (speech and voices)
 
-[VoiceStudio](https://github.com/debpalash/VoiceStudio) is a free desktop app that runs speech-to-text and voices on your own PC. Clipnaut uses it to hear what is said in videos (Shorts maker, Auto post) and as the narrator of AI videos.
+[VoiceStudio](https://github.com/debpalash/VoiceStudio) is a free desktop app that runs speech-to-text and voices on your own PC. Vexel uses it to hear what is said in videos (Shorts maker, Auto post) and as the narrator of AI videos.
 
-1. Install VoiceStudio and open it. Keep it open while Clipnaut works.
+1. Install VoiceStudio and open it. Keep it open while Vexel works.
 2. In VoiceStudio open **Model Catalogue → speech-to-text** and download a Whisper model (*Large-v3 Turbo* is a good choice).
 
-On a normal PC without a graphics card, a narrator voice takes about 10 to 20 times longer than the speech itself, so a 40-second AI video takes 15 to 30 minutes in total. It runs in the background. Without VoiceStudio, AI videos can use a Windows voice (fast, but robotic).
+On a normal PC without a graphics card, a narrator voice takes about 10 to 20 times longer than the speech itself, so a 40-second AI video takes 15 to 30 minutes in total. It runs in the background. Without VoiceStudio, AI videos can use the computer's own voice (fast, but robotic).
 
 ### Pictures
 
-Clipnaut tries these in order and falls back to the next one:
+Vexel tries these in order and falls back to the next one:
 
 1. **Cloudflare Workers AI** (best, 10,000 free "neurons" a day): sign up at [dash.cloudflare.com](https://dash.cloudflare.com), open **AI → Workers AI → Use REST API**, create a **Workers AI** token and copy your **Account ID**. Paste both in **Settings → Images**.
 2. **NVIDIA**: works automatically with your `nvapi-` key.
@@ -134,19 +195,19 @@ A search costs about 100 of your 10,000 free daily units; results are kept for a
 ### YouTube posting and analytics
 
 1. In the same Google Cloud project, also enable **YouTube Analytics API**.
-2. Open **Google Auth Platform**: on **Branding** give the app a name (for example *Clipnaut*), on **Audience** choose **External** and press **Publish app**. (Without publishing, every account must be added as a test user and sign-ins end after 7 days.)
+2. Open **Google Auth Platform**: on **Branding** give the app a name (for example *Vexel*), on **Audience** choose **External** and press **Publish app**. (Without publishing, every account must be added as a test user and sign-ins end after 7 days.)
 3. On **Clients** press **Create client → Web application** and add this **Authorized redirect URI**: `http://localhost:5173/api/youtube/callback`
-4. Copy the **client ID** and **client secret** into **Settings → Posting to YouTube**, save, and press **Connect YouTube**. Google shows "Google hasn't verified this app": press **Advanced → Go to Clipnaut**. You can connect several channels.
+4. Copy the **client ID** and **client secret** into **Settings → Posting to YouTube**, save, and press **Connect YouTube**. Google shows "Google hasn't verified this app": press **Advanced → Go to Vexel**. You can connect several channels.
 
 ### TikTok
 
 **Option A: the Chrome extension (free, any number of accounts)**
-1. Open `chrome://extensions` in Chrome, turn on **Developer mode** (top right), press **Load unpacked** and choose the `extension` folder inside the Clipnaut folder.
+1. Open `chrome://extensions` in Chrome, turn on **Developer mode** (top right), press **Load unpacked** and choose the `extension` folder inside the Vexel folder.
 2. Sign in to TikTok in that Chrome. For each extra TikTok account, make a new Chrome profile (profile picture top right → **Add**), sign in there and load the extension there too.
-3. Press the extension's icon (puzzle piece → **Clipnaut for TikTok**), write that profile's account (for example `@myaccount`), tick **Post by itself** and save.
-4. In Clipnaut, write the accounts under **TikTok in my browser** in a post or automation, and tick **Let the extension press Post for me**.
+3. Press the extension's icon (puzzle piece → **Vexel for TikTok**), write that profile's account (for example `@myaccount`), tick **Post by itself** and save.
+4. In Vexel, write the accounts under **TikTok in my browser** in a post or automation, and tick **Let the extension press Post for me**.
 
-At posting time, the extension opens TikTok in its own window, adds the video and caption, presses Post, closes the window and reports back. It stops (and tells you) if the wrong account is signed in, the caption can't be filled, or TikTok asks a question. Keep each Chrome profile open at posting times. When Clipnaut has a newer copy of the extension, the extension reloads itself.
+At posting time, the extension opens TikTok in its own window, adds the video and caption, presses Post, closes the window and reports back. It stops (and tells you) if the wrong account is signed in, the caption can't be filled, or TikTok asks a question. Keep each Chrome profile open at posting times. When Vexel has a newer copy of the extension, the extension reloads itself.
 
 **Option B: Zernio** (an API service; 2 accounts free): get an API key at [zernio.com](https://zernio.com), paste it in **Settings → TikTok** and press **Connect TikTok**. TikTok requires you to confirm each video through this route, so these posts wait for one click.
 
@@ -165,11 +226,11 @@ From then on the bot sends you: the phone link (and the new one when it changes)
 ### 🏠 Home: the last 24 hours and the control room
 On top, once something is posted: the views you won in the last 24 hours (and how that compares with the day before), the video that won most, how many days in a row you posted, your next views goal, and tips from your own numbers, for example *"AI videos get 30× more views than clips"* or *"Posts around 18:00 do best"*. Press **Ideas like it** next to your best video: the AI video studio opens with new ideas about the same thing.
 
-Below it, the control room: a traffic light for everything (VoiceStudio, AI, YouTube, each TikTok Chrome, disk space, FFmpeg and yt-dlp), what posts next, what each automation is doing, and a list of anything that needs you, with a link to fix it. When something breaks while Clipnaut is open, Windows shows an alert (and Telegram, if connected). Under it, **Hot today** shows the top three ideas of the trend radar for your niche: press one to make it.
+Below it, the control room: a traffic light for everything (VoiceStudio, AI, YouTube, each TikTok Chrome, disk space, FFmpeg and yt-dlp), what posts next, what each automation is doing, and a list of anything that needs you, with a link to fix it. When something breaks while Vexel is open, your computer shows an alert (and Telegram, if connected). Under it, **Hot today** shows the top three ideas of the trend radar for your niche: press one to make it.
 
 ### 📡 Trend radar
 1. Open **Trend radar** and write your niche (for example *space facts*). The first time it uses the niche of your automation.
-2. Clipnaut reads what people read about on Wikipedia right now (the most read pages of the last days, the news, and what happened on this day in history) and the AI picks what fits your niche. Each idea says why it is hot.
+2. Vexel reads what people read about on Wikipedia right now (the most read pages of the last days, the news, and what happened on this day in history) and the AI picks what fits your niche. Each idea says why it is hot.
 3. Press **Make the video** to open it in the AI video studio, or **Add to automation** to make it the next video of an automation that makes AI videos.
 
 The ideas are made once a day. Automations that make AI videos take today's ideas first by themselves, and their own ideas when nothing about the niche is trending.
@@ -178,11 +239,11 @@ The ideas are made once a day. Automations that make AI videos take today's idea
 
 ### 🎬 AI video studio
 1. Write a **topic** (for example *Why it rains diamonds on Neptune*). Stuck? Press **Ideas about this** and pick one, or **Make all** of them.
-2. Choose the **length**, **tone** (curious, dramatic, calm, funny, scary), **voice** (five narrator voices, your own cloned voice, or the Windows voice) and **pictures** (made by AI in one of six styles, or real NASA photos for space).
+2. Choose the **length**, **tone** (curious, dramatic, calm, funny, scary), **voice** (five narrator voices, your own cloned voice, or the computer's own voice) and **pictures** (made by AI in one of six styles, or real NASA photos for space).
 3. Set the subtitle style and effects on the right, or press a saved **look**.
 4. Press **Make the video**. The script appears while the voice is made.
 
-What happens: Clipnaut finds the Wikipedia articles about your topic, the AI writes a script from them, a fact checker rewrites anything the articles don't back, the narrator reads it, the words are timed, every scene gets a picture with a slow camera move, and subtitles, music and a whoosh at each cut go on top. The description credits Wikipedia and NASA, and posts are marked as AI-made on YouTube and with `#AIgenerated` on TikTok.
+What happens: Vexel finds the Wikipedia articles about your topic, the AI writes a script from them, a fact checker rewrites anything the articles don't back, the narrator reads it, the words are timed, every scene gets a picture with a slow camera move, and subtitles, music and a whoosh at each cut go on top. The description credits Wikipedia and NASA, and posts are marked as AI-made on YouTube and with `#AIgenerated` on TikTok.
 
 **Use my own script:** paste your own words; the AI only adds the pictures and the title.
 
@@ -194,27 +255,43 @@ What happens: Clipnaut finds the Wikipedia articles about your topic, the AI wri
 
 **Edit a clip:** press **Edit** under it to move its start and end by half seconds, change the headline and title, or fix wrong words in the subtitles; only that clip is rendered again. **Re-do with current settings** renders every clip again with your new style, without listening to the video again.
 
+**Stop:** press **Stop** on a video that is being made or waiting. Its programs are closed at once and the next video starts. A video an automation picked is then skipped, not tried again.
+
 ### 🌀 Split videos, 🏷️ Banners, 🎵 Music
 - **Split videos:** original "satisfying" videos made on your PC (ring escape, endless runner, pendulum wave, …) or your own uploads, for the bottom half of split-screen clips.
 - **Banners:** images, GIFs, videos or text put on clips: green-screen removal, size, position, timing, slide-in, pausing the clip while it shows.
 - **Music:** original tracks composed on your PC in five moods (space wonder, dark mystery, epic build, chill beat, upbeat), or your uploads. Music gets quieter by itself while someone speaks.
 
-### 🗓️ Auto post
+### 🗓️ Posts and 🤖 Automations
+The menu is grouped: **Create** (AI video studio, Shorts maker, Post video), **Automate** (Automations, Posts, Calendar), **Grow** (Results, Analytics, Niche map, Trend radar), **Research**, and the folded **Tools**. **Posts** holds everything written, waiting, scheduled or posted; **Automations** has its own page.
+
 - **Write everything with AI:** choose a clip (or upload any video). The AI listens to it and writes the YouTube title, description, tags, TikTok caption and a thumbnail. Check it, then **Post now**, **Schedule**, or **Save for later**.
-- **Automations** do the whole thing every day by themselves. Press **New automation**:
+- **Automations** do the whole thing every day by themselves. On the Automations page, press **New automation**:
   1. **Videos:** *AI makes original videos about a niche* (the AI thinks of new topics and never repeats one; you can line up your own ideas, one per line), or clips from YouTube videos in a niche (*outliers*, *most viewed*, *biggest creators*, or *channels I choose*), or your own Shorts-maker videos.
   2. **Only videos in:** the language to use. Videos in other languages are skipped (YouTube's label, the title's alphabet, and one minute of listening).
-  3. **Subtitles and look**, then **When:** every day, chosen weekdays or chosen days of the month, at up to 12 times a day. Once there are results, Clipnaut suggests your best hours.
+  3. **Subtitles and look**, then **When:** every day, chosen weekdays or chosen days of the month, at up to 12 times a day. Once there are results, Vexel suggests your best hours.
   4. **Accounts:** YouTube channels, TikToks in your browser, and/or Zernio TikToks. Tick **Post to YouTube without asking me** and **Let the extension press Post for me** for hands-free posting.
+
+  **Videos of channels I follow:** add up to 15 channels one by one (Vexel checks each one and shows its picture and name; × removes it), choose how often to look (every day at your times, every 2 or 3 days, or once a week) and how many videos each check takes (1 to 5). New videos come first, oldest first; when a check finds nothing new, it can take their most viewed older videos instead, one channel after another. No video is used twice. The clips post at your times or as soon as they are ready (one an hour). Shorts, live streams and videos over your length limit are skipped. A look costs about 1 unit of your daily YouTube limit per channel.
 
   An automation prepares each video up to a day before its time, so you can watch or change it first. **Make clips now** makes the next one immediately, **Copy** duplicates an automation for another account. It pauses by itself if 10 clips wait for you.
 - **Free videos only:** for automations that clip other people's YouTube videos, *Only videos marked free to reuse (Creative Commons)* is on by default; the original video is credited in the description.
+
+### 🕸️ Niche map and analyst
+A live graph like Obsidian's: every account you post to is a big dot (coloured by health, 0-100: its last two weeks against its own average and against your other accounts), with its topics, creators, videos (bigger = more views) and the channels its automations clip from around it. A topic or creator two accounts share is one dot linked to both, so a football and a basketball account meet at *sport* and *IShowSpeed*. Dashed dots are ideas no account covers yet. The AI reads the titles of each account once a day.
+
+Drag dots (they stay where you drop them; double-click to let one float again), drag the background to move, scroll or pinch to zoom, and hover a dot to light up its neighbours. **Search** finds any dot, the buttons show or hide topics, creators, videos, sources and ideas, **Focus** shows only the picked dot and its neighbours, and **Animate** replays how your accounts grew, video by video.
+
+Press a dot for details: an account shows its niche, audience, tips and the changes its automations could make (**Do it**), or **Ask the AI what to change**; a topic shows how its videos do on each account against that account's usual, and a video idea for both; an idea can be made now or added to an automation.
+
+### 🤖 Autopilot
+Each automation has an autopilot (in its settings): **Suggest a change** (the default), **Change by itself**, or **Off**. Once a week it looks at the automation's numbers. When they are bad (and there are at least 8 videos), it picks one change: original AI videos instead of clips, a clip length or a posting time that did better, or a nearby niche. It tells you on Home and Auto post (and by desktop alert and Telegram). A change is tested on the next 8 videos for at least a week: if they do worse than before, it goes back (or asks you to). One change at a time, never more posts a day, never other accounts; **Undo now** and the history are under the automation.
 
 ### 📅 Calendar
 Two weeks of planned and posted videos. Drag a post to another day, or press it to change its time. Dashed boxes show free times your automations will fill.
 
 ### 🏆 Results
-Views, likes and comments of every video posted from Clipnaut, read every 3 hours (YouTube from its API, TikTok from each account's public page). Pick **All channels** or one channel to see its numbers, a views-over-time chart, its best videos, and averages by hour, weekday, length, kind and automation. **What should I change?** asks the AI for advice and new ideas from those numbers. It also warns you if TikTok shows a different caption than the one you wrote.
+Views, likes and comments of every video posted from Vexel, read every 3 hours (YouTube from its API, TikTok from each account's public page). Pick **All channels** or one channel to see its numbers, a views-over-time chart, its best videos, and averages by hour, weekday, length, kind and automation. **What should I change?** asks the AI for advice and new ideas from those numbers. It also warns you if TikTok shows a different caption than the one you wrote.
 
 ### 📈 Analytics and research tools
 - **Analytics:** your YouTube channel's numbers (views, watch time, subscribers) and TikTok numbers (through Zernio).
@@ -231,22 +308,32 @@ Views, likes and comments of every video posted from Clipnaut, read every 3 hour
 - **Search (`Ctrl` + `K`):** jump to any page, post or clip, or start an AI video about what you typed.
 - **Looks:** **Save this look** stores the subtitle style, effects and video options under a name; press it anywhere to use it again.
 - **Storage:** what uses space, and buttons to delete big old videos and the copies of videos already posted.
-- **Settings → This PC:** keep the PC awake while Clipnaut runs, start Clipnaut with Windows, Windows alerts.
+- **Settings → This PC:** keep the computer awake while Vexel runs, start Vexel when you sign in, desktop alerts.
 - **Settings → Safety:** words that must never be posted.
+- **yt-dlp Update (Home):** YouTube changes often break old copies of yt-dlp. Home shows its version, warns when it is over two months old, and **Update yt-dlp** gets the newest one (through winget on Windows and Homebrew on a Mac).
+
+### 🤖 Use it from Claude Code
+Vexel has an [MCP](https://modelcontextprotocol.io) server, so Claude (or any MCP app) can use it while Vexel runs. Add it once, in the Vexel folder:
+
+```
+claude mcp add --scope user vexel -- node "$PWD/server/mcp.js"
+```
+
+Then say *"make 3 clips from https://youtu.be/…"*, *"make an AI video about black holes"*, *"what is Vexel doing?"* or *"how are my accounts doing?"*. It can look at status, videos, results, the niche map and trend ideas, start videos and stop them. It cannot post, delete or change settings: posting stays with you and your automations.
 
 ---
 
 ## 📱 Use it from your phone
 
-Clipnaut keeps running on your PC; your phone opens it through a private link.
+Vexel keeps running on your PC; your phone opens it through a private link.
 
-1. **Settings → Phone →** tick **Open Clipnaut from my phone, anywhere**. A link appears after a few seconds (with Telegram connected, the bot sends it to you too).
+1. **Settings → Phone →** tick **Open Vexel from my phone, anywhere**. A link appears after a few seconds (with Telegram connected, the bot sends it to you too).
 2. Open the link on your phone. Phones get a fast, compact version with a bottom menu.
 3. **Add it to your home screen:** Android (Chrome): menu ⋮ → *Add to Home screen* / *Install app*. iPhone (Safari): Share → *Add to Home Screen*. On iPhone the app asks once for the link: paste it.
 
 **Keep the address the same:** the free tunnel gives a new address each time the connection restarts. To keep one address (so the home-screen app keeps working), open the Serveo link shown in **Settings → Phone** once, sign in with GitHub or Google, and press **I signed in: connect again**.
 
-**How it stays private:** only a locked door is put on the internet, never Clipnaut itself. Every request needs a 256-bit secret key: in the link the first time, then as a secure cookie. Anyone without the link sees only *Clipnaut is locked*. If the link leaks, press **New key**. Your PC and Clipnaut must stay on for the phone to reach them. (If [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) is installed, Clipnaut uses Cloudflare's tunnel instead.)
+**How it stays private:** only a locked door is put on the internet, never Vexel itself. Every request needs a 256-bit secret key: in the link the first time, then as a secure cookie. Anyone without the link sees only *Vexel is locked*. If the link leaks, press **New key**. Your PC and Vexel must stay on for the phone to reach them. (If [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) is installed, Vexel uses Cloudflare's tunnel instead.)
 
 ---
 
@@ -260,23 +347,35 @@ Clipnaut keeps running on your PC; your phone opens it through a private link.
 
 ## 🔐 Your data and privacy
 
-Everything stays on your PC, in `%USERPROFILE%\.clipnaut` (keys in `settings.json`, videos, posts, results). Nothing is uploaded except what you post and what the services you connect need (for example the text sent to the AI). The browser never sees your saved keys again; only their last four characters. To keep the data somewhere else, set the `CLIPNAUT_HOME` environment variable to a folder.
+Everything stays on your computer, in the folder `.clipnaut` in your home folder (keys in `settings.json`, videos, posts, results). Nothing is uploaded except what you post and what the services you connect need (for example the text sent to the AI). The browser never sees your saved keys again; only their last four characters. To keep the data somewhere else, set the `CLIPNAUT_HOME` environment variable to a folder.
 
 ---
 
 ## 🆘 Troubleshooting
 
+**Start here:** open a terminal in the `vexel` folder and run
+
+```
+npm run doctor
+```
+
+It checks Node.js, FFmpeg, yt-dlp, VoiceStudio, your AI key, the disk and the port, and prints the command that fixes what is missing. It changes nothing.
+
+Still stuck? The window Vexel runs in shows the errors. Copy the last lines and the doctor's answer into a [new issue](https://github.com/fizmat-oss/clipnaut0/issues) (first remove private things such as your name or keys).
+
 | Problem | Fix |
 |---|---|
-| *Clipnaut is not running* | Double-click `start.cmd` and keep its window open. |
-| *ffmpeg / yt-dlp is not installed* | Run `winget install Gyan.FFmpeg` and `winget install yt-dlp.yt-dlp`, then restart Clipnaut. |
+| *Vexel is not running* | Start it with `start.cmd` (Windows), `start.command` (Mac) or `./start.sh` (Linux) and keep its window open. |
+| *ffmpeg / yt-dlp is not installed* | Run `npm run doctor`: it shows the command for your system. Then restart Vexel. |
+| Mac: videos fail with *No such filter: 'ass'* | You have the small FFmpeg: `brew install ffmpeg-full`, then restart Vexel. |
+| Mac: *start.command cannot be opened* | Right-click it → **Open**. Or run `./start.sh` in Terminal. |
 | *VoiceStudio is not running* / *no speech-to-text model* | Open VoiceStudio and download a Whisper model in its Model Catalogue. |
 | *API key not valid* (YouTube) | The key must start with `AIza`; a client secret (`GOCSPX-…`) goes in the client secret box instead. With a connected channel, searches still work through its sign-in. |
-| *Google hasn't verified this app* | Normal for your own app: press **Advanced → Go to Clipnaut**. |
+| *Google hasn't verified this app* | Normal for your own app: press **Advanced → Go to Vexel**. |
 | Sign-in to YouTube stops after 7 days | Publish the app: Google Auth Platform → Audience → **Publish app**, then connect again. |
-| *Missed: Clipnaut was closed at that time* | Posts go out only while Clipnaut runs. Turn on **Keep the PC awake** and **Start with Windows** in Settings. |
+| *Missed: Vexel was closed at that time* | Posts go out only while Vexel runs. Turn on **Keep the computer awake** and **Start Vexel when I sign in** in Settings. |
 | *Chrome for TikTok @… is not answering* | Open that Chrome profile and check the extension's popup says *On*. |
-| *Reload the extension* | Open `chrome://extensions` in that profile and press the reload arrow on Clipnaut for TikTok. |
+| *Reload the extension* | Open `chrome://extensions` in that profile and press the reload arrow on Vexel for TikTok. |
 | Pictures are slow or fail | Cloudflare's free amount for the day is used up: NVIDIA and Pollinations take over. It renews every day. |
 | The PC gets very slow while making an AI video | The voice model uses about 6 GB of memory; close big apps while it works. |
 | The phone link stopped working | The address changed: use the new one from Telegram or Settings → Phone, or make the address permanent (see [phone](#-use-it-from-your-phone)). |
@@ -290,19 +389,26 @@ Everything stays on your PC, in `%USERPROFILE%\.clipnaut` (keys in `settings.jso
 - **Speech:** VoiceStudio's local Whisper (word timings) and its voices. Clip picking, layouts and facecam detection are ported from [PeakCut](https://github.com/haziqahmedqasmi/PeakCut).
 - **Posting:** YouTube Data API (resumable uploads), the Chrome extension (`extension/`) or Zernio for TikTok.
 - **Phone:** a key-locked door (`server/remote.js`) on port 5174, published through an SSH tunnel (Serveo, localhost.run) or cloudflared; phones get the built site from `dist/`.
-- **Data:** plain JSON files and folders in `%USERPROFILE%\.clipnaut`.
+- **Data:** plain JSON files and folders in `.clipnaut` in your home folder.
 
 ```text
-clipnaut/
-├─ server/      the backend: AI, video making, posting, automations, results, phone access (+ tests)
-├─ src/         the interface (pages in src/pages)
-├─ extension/   Chrome extension for TikTok
-├─ public/      logo, icons, phone-app manifest
-├─ docs/        README images
-└─ start.cmd    starts Clipnaut on Windows
+vexel/
+├─ server/             the backend: AI, video making, posting, automations, results, phone access (+ tests)
+├─ src/                the interface (pages in src/pages)
+├─ shared/             code both use
+├─ extension/          Chrome extension for TikTok
+├─ extension-firefox/  Firefox add-on for TikTok
+├─ public/             logo, icons, phone-app manifest
+├─ docs/               website and README images
+├─ hosting/            scripts to run Vexel for customers (HOSTING.md)
+├─ deploy/oracle/      Vexel on your own free Oracle server, and the voices for Linux
+├─ Dockerfile          Vexel with everything inside
+├─ start.cmd           starts Vexel on Windows
+├─ start.command       starts Vexel on a Mac
+└─ start.sh            starts Vexel on Mac and Linux
 ```
 
-**Develop:** `npm run dev` starts it (set the `PORT` environment variable for a second copy on another port, and `CLIPNAUT_HOME` for its own data; Google sign-in only works on 5173), `npm test` runs the tests (Node's built-in test runner; FFmpeg must be installed), `npm run build` builds the phone version into `dist/`. Needs Node.js 22 or newer.
+**Develop:** `npm run dev` starts it (set the `PORT` environment variable for a second copy on another port, and `CLIPNAUT_HOME` for its own data; Google sign-in only works on 5173), `npm test` runs the tests (Node's built-in test runner; FFmpeg must be installed), `npm run build` builds the phone version into `dist/`. `npm run debug` starts it so you can look inside with a debugger: open `chrome://inspect` in Chrome, or use *Attach to Node Process* in VS Code. Needs Node.js 22 or newer. Every push to GitHub runs the tests on Windows, macOS and Linux.
 
 ## 🙏 Credits
 
@@ -310,4 +416,4 @@ clipnaut/
 - Fonts Poppins, Anton and Archivo Black under the SIL Open Font License (`third_party/peakcut/fonts`).
 - [FFmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [VoiceStudio](https://github.com/debpalash/VoiceStudio), [Wikipedia](https://www.wikipedia.org) (facts, CC BY-SA), [NASA Image and Video Library](https://images.nasa.gov), [lucide](https://lucide.dev) icons.
 
-<p align="center"><img src="public/logo.svg" width="56" alt=""><br><sub>Made with ❤️ by <a href="https://github.com/fizmat-oss">fizmat-oss</a>. If Clipnaut helps you grow, give it a ⭐</sub></p>
+<p align="center"><img src="public/logo.svg" width="56" alt=""><br><sub>Made with ❤️ by <a href="https://github.com/fizmat-oss">fizmat-oss</a>. If Vexel helps you grow, give it a ⭐</sub></p>

@@ -1,0 +1,8 @@
+pad = cyl(9, 1, segs=48, z0=0) | bevel(top_rim, 0.25) | mat("concrete", color=(0.55, 0.55, 0.58), roughness=0.95)
+nozzle = cone(1.2, 0.8, 1.5, z0=1) | mat("steel", color=(0.3, 0.3, 0.32), metallic=0.9, roughness=0.3)
+body = revolve([(0, 2.5), (1.8, 2.5), (1.8, 13), (1.65, 15.5), (1.05, 17.5), (0, 19)], segs=40) | mat("hull", color=(0.95, 0.95, 0.97), metallic=0.3, roughness=0.35)
+stripe = cyl(1.85, 1.2, segs=40, z0=10) | mat("purple", color=(0.49, 0.23, 0.93))
+_fin = extrude2d([(1.6, 0), (4, 0), (4, 1), (1.6, 4.5)], -0.2, 0.2) | rot(90, 0, 0) | move(0, 0, 1)
+fins = _fin | radial(3) | mat("red", color=(0.85, 0.15, 0.12), roughness=0.4)
+lit_window = cyl(0.6, 0.5, axis=y, at=(0, -1.75, 14.5)) | mat("lit_window", color=(0.2, 0.6, 0.9), emissive=(0.4, 0.8, 1), metallic=0.5, roughness=0.1)
+gantry = box(2, 2, 21, at=(-5.5, 0, 0), z0=0) | cut(box(2.4, 1.4, 1.7), at=[(-5.5, 0, 2 + 2.4 * i) for i in range(8)]) | cut(box(1.4, 2.4, 1.7), at=[(-5.5, 0, 2 + 2.4 * i) for i in range(8)]) | add(box(3.4, 0.6, 0.6, at=(-3, 0, 15.5))) | mat("gantry", color=(0.95, 0.45, 0.1), metallic=0.6, roughness=0.4)

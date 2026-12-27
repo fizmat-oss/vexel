@@ -132,7 +132,7 @@ export default function Voices() {
   if (!vs.running) {
     return (
       <div className="notice">
-        <p><strong>VoiceStudio isn't running.</strong> Open the VoiceStudio app on this PC (Start menu → VoiceStudio), wait until it finishes loading, then reload this page.</p>
+        <p><strong>VoiceStudio isn't running.</strong> Open the VoiceStudio app on this computer, wait until it finishes loading, then reload this page.</p>
         <button onClick={() => location.reload()}>Reload</button>
       </div>
     );

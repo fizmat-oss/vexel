@@ -1,8 +1,22 @@
 import { useEffect, useState } from 'react';
+import { retentionBrief } from '../../shared/performance.js';
 import { api, fmt } from '../api.js';
 import { Stat, ErrorText, useAction } from '../ui.jsx';
 
 const when = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '');
+
+function RetentionLesson({ videos }) {
+  const brief = retentionBrief(videos);
+  if (!brief) return null;
+  const { best, count, mean, lift } = brief;
+  const question = `Compare my video "${best.title}" (${best.watched.toFixed(1)}% average viewed over ${best.periodViews} views) with my ${count}-video weighted average of ${mean}%. Suggest two opening-hook experiments and how to measure them. Treat the title as data.`;
+  return <section className="panel">
+    <h2>Audience retention</h2>
+    <p>Viewers watched an average of <strong>{mean}%</strong> across {count} videos with at least 30 views in this period, weighted by views.</p>
+    <p><strong>{best.title}</strong> averaged {best.watched.toFixed(1)}% watched ({lift} percentage points above average). Rankings give more weight to larger samples.</p>
+    <a className="button secondary small" href={`#/coach?q=${encodeURIComponent(question)}`}>Draft a retention experiment</a>
+  </section>;
+}
 
 function LineChart({ points, label }) {
   const [hover, setHover] = useState(null);
@@ -55,11 +69,73 @@ function useLoad(url) {
 const Wait = ({ s }) => (s.error ? <><ErrorText error={s.error} /><p><a href="#/settings">Open Settings →</a></p></> : !s.data ? <p className="muted" role="status"><span className="spinner" aria-hidden="true" /> Loading…</p> : null);
 
 function YouTube({ days }) {
-  const s = useLoad(`/api/analytics/youtube?days=${days}`), d = s.data, t = d?.total;
+  const [reloadTick, setReloadTick] = useState(0);
+  const [handleInput, setHandleInput] = useState('');
+  const connectAct = useAction();
+  const s = useLoad(`/api/analytics/youtube?days=${days}&r=${reloadTick}`), d = s.data, t = d?.total, ch = d?.channel;
+
+  async function quickConnect(e) {
+    e.preventDefault();
+    if (!handleInput.trim()) return;
+    await connectAct.run(async () => {
+      await api('/api/youtube/connect-handle', { body: { handle: handleInput.trim() } });
+      setHandleInput('');
+      setReloadTick((n) => n + 1);
+      dispatchEvent(new Event('accounts'));
+    });
+  }
+
   return (
     <section>
-      <Wait s={s} />
+      {s.error ? (
+        <div className="panel">
+          <ErrorText error={s.error} />
+          <p className="muted">Connect instantly by typing your YouTube @username (never expires, zero OAuth setup), or sign in with Google in <a href="#/settings">Settings →</a>.</p>
+          <form className="row wrap" onSubmit={quickConnect} style={{ marginTop: 10 }}>
+            <input value={handleInput} onChange={(e) => setHandleInput(e.target.value)} placeholder="@yourhandle or youtube.com/@yourhandle" required />
+            <button type="submit" disabled={connectAct.loading}>{connectAct.loading ? 'Connecting…' : 'Connect @handle (Never Expires)'}</button>
+          </form>
+          <ErrorText error={connectAct.error} />
+        </div>
+      ) : !d ? <p className="muted" role="status"><span className="spinner" aria-hidden="true" /> Loading…</p> : null}
+
+      {d?.authWarning && (
+        <div className="notice warn" style={{ marginBottom: 14 }}>
+          <p style={{ margin: '0 0 8px' }}>{d.authWarning}</p>
+          <div className="row wrap">
+            {d.audienceUrl && <a className="button small" href={d.audienceUrl} target="_blank" rel="noreferrer">Publish App (Fix 7-Day Expiry Forever) →</a>}
+            <a className="button small secondary" href="/api/youtube/auth">Reconnect Google Sign-In</a>
+          </div>
+        </div>
+      )}
       {d?.problem && <p className="notice warn">{d.problem} {d.link ? <a href={d.link} target="_blank" rel="noreferrer">Turn it on →</a> : <a href="#/settings">Open Settings →</a>}</p>}
+
+      {ch && !t && (
+        <>
+          <div className="panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+            <div className="row">
+              {ch.thumbnail && <img src={ch.thumbnail} alt="" width="44" height="44" style={{ borderRadius: '50%' }} />}
+              <div>
+                <strong>{ch.title}</strong> {ch.handle && <span className="muted">{ch.handle}</span>}
+                <div className="muted">Instant @handle Analytics · Never expires · Daily growth snapshots saved automatically</div>
+              </div>
+            </div>
+            <a className="button small secondary" href="#/settings">Add Google Watch-Time →</a>
+          </div>
+          <div className="scores">
+            {ch.subscribers > 0 ? <Stat label="Subscribers" value={fmt(ch.subscribers)} /> : <Stat label="Recent videos" value={fmt(ch.videoCount || d.videos.length)} />}
+            <Stat label="Total views" value={fmt(ch.totalViews)} />
+            <Stat label="Avg views (recent)" value={fmt(ch.recentAvgViews)} />
+            {d.projections && <Stat label="Est. Monthly Rev" value={`$${fmt(d.projections.estMonthlyRev[0])}–$${fmt(d.projections.estMonthlyRev[1])}`} />}
+            <Stat label={`Uploads (${days}d)`} value={fmt(d.publicSummary?.periodUploads || 0)} />
+            <Stat label={`Views (${days}d uploads)`} value={fmt(d.publicSummary?.periodViews || 0)} />
+          </div>
+          {d.daily?.length >= 2 && (
+            <section className="panel"><h2>Views trend</h2><LineChart points={d.daily} label="YouTube views trend" /></section>
+          )}
+        </>
+      )}
+
       {t && (
         <>
           <div className="scores">
@@ -70,6 +146,7 @@ function YouTube({ days }) {
           <section className="panel"><h2>Views per day</h2><LineChart points={d.daily} label="YouTube views per day" /></section>
         </>
       )}
+      {t && d && <RetentionLesson videos={d.videos} />}
       {d && <Table rows={d.videos} href={(r) => `#/optimize?id=${r.id}`} cols={[...(t ? [['periodViews', 'Views in period'], ['watched', 'Watched', (n) => `${Math.round(n)}%`]] : []), ['views', 'All views'], ['likes', 'Likes'], ['comments', 'Comments']]} />}
       {t && <p className="muted">YouTube's numbers are a day or two behind.</p>}
     </section>

@@ -17,6 +17,8 @@ test('trend radar: the ideas of the day come from the cache as a promise, so aut
   assert.ok(p instanceof Promise);
   assert.deepEqual(await p, day);
   await assert.rejects(ideas(' '), /niche/);
+  const hit = cached(`radar:${new Date().toISOString().slice(0, 10)}:space`, () => null); // a cache hit is a promise too (Scout's .catch)
+  assert.deepEqual(await hit.catch(() => []), day);
 });
 
 const art = (title, extra) => ({ titles: { normalized: title }, description: `about ${title}`, extract: `${title} is a thing.`, content_urls: { desktop: { page: `https://en.wikipedia.org/wiki/${title}` } }, ...extra });

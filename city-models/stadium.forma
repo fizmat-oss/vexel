@@ -1,0 +1,6 @@
+seats = cyl(19, 6.5, segs=48, z0=0) | cut(cone(14, 19.6, 6.5, z0=0.8)) | cut(cyl(14, 2, segs=48, z0=-0.5)) | scale(1.35, 1, 1) | mat("seats", color=(0.55, 0.3, 0.85), roughness=0.7)
+wall = pipe(20, 19, 7.5, z0=0) | scale(1.35, 1, 1) | mat("wall", color=(0.96, 0.96, 0.98), roughness=0.5)
+field = cyl(14, 0.2, segs=48, z0=0) | scale(1.35, 1, 1) | mat("field", color=(0.2, 0.62, 0.25), roughness=1)
+lines = box(0.3, 27, 0.05, z0=0.2) | add(box(37, 0.3, 0.05, z0=0.2)) | mat("chalk", color=(1, 1, 1))
+poles = cyl(0.4, 16, at=[(24, 17, 0), (-24, 17, 0), (24, -17, 0), (-24, -17, 0)], z0=0) | mat("steel", color=(0.4, 0.42, 0.45), metallic=0.8, roughness=0.3)
+lit_lamps = box(3, 2, 0.6, at=[(24, 17, 16), (-24, 17, 16), (24, -17, 16), (-24, -17, 16)]) | mat("lit_lamps", color=(0.9, 0.9, 0.8), emissive=(1, 1, 0.9))

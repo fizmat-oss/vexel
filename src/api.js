@@ -1,5 +1,7 @@
 // fetch with a clear message when the local server is down.
-export const request = (...args) => fetch(...args).catch(() => { throw new Error('Clipnaut is not running. Start it (start.cmd, or npm run dev), then try again.'); });
+export const request = (...args) => fetch(...args).catch(() => {
+  throw new Error(['localhost', '127.0.0.1'].includes(location.hostname) ? 'Vexel is not running. Start it (start.cmd on Windows, start.sh on Mac and Linux), then try again.' : 'Cannot reach your PC. Check the internet, then try again.');
+});
 
 // fetch wrapper: JSON in/out, throws Error(message) on failure.
 export async function api(path, { body, ...opts } = {}) {

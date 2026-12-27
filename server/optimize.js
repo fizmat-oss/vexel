@@ -1,13 +1,11 @@
 // Optimize Studio: the user's own videos, edited through the YouTube API with their Google sign-in.
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { accessToken } from './youtubeAuth.js';
-import { getSettings } from './settings.js';
-import { seconds } from './youtube.js';
+import { getSettings, youtubeKey } from './settings.js';
+import { seconds, channelReport } from './youtube.js';
 import { keyword } from './research.js';
 import { peek } from './cache.js';
-import { DATA } from './paths.js';
+import { DATA, readJson, writeJson } from './paths.js';
 
 const YT = 'https://www.googleapis.com/youtube/v3';
 const HISTORY = path.join(DATA, 'history.json');
@@ -37,16 +35,46 @@ const toMine = (v) => ({
 });
 
 export async function myVideos() {
-  if (!getSettings().youtubeChannel) throw fail('Connect your YouTube channel on the Settings page first.');
-  const { items: [ch] = [] } = await call('channels', { part: 'contentDetails', mine: 'true' });
-  if (!ch) throw fail('There is no YouTube channel on the connected Google account.');
-  const list = await call('playlistItems', { part: 'contentDetails', playlistId: ch.contentDetails.relatedPlaylists.uploads, maxResults: 50 });
-  const ids = list.items.map((i) => i.contentDetails.videoId);
-  if (!ids.length) return [];
-  return (await call('videos', { part: 'snippet,statistics,status,contentDetails', id: ids.join(',') })).items.map(toMine);
+  const s = getSettings();
+  const active = s.youtubeChannel;
+  const fallbackTarget = active?.id || active?.handle || s.myChannel;
+  if (!fallbackTarget) throw fail('Connect your YouTube channel (@handle or Google Sign-In) on the Settings page first.');
+
+  // Full Google OAuth mode when connected and valid
+  if (active?.mode === 'oauth' && s.googleRefreshToken) {
+    try {
+      const { items: [ch] = [] } = await call('channels', { part: 'contentDetails', mine: 'true' });
+      if (!ch) throw fail('There is no YouTube channel on the connected Google account.');
+      const list = await call('playlistItems', { part: 'contentDetails', playlistId: ch.contentDetails.relatedPlaylists.uploads, maxResults: 50 });
+      const ids = list.items.map((i) => i.contentDetails.videoId);
+      if (!ids.length) return [];
+      return (await call('videos', { part: 'snippet,statistics,status,contentDetails', id: ids.join(',') })).items.map(toMine);
+    } catch (e) {
+      // Never lock the user out if Google expired a Testing-mode token after 7 days: gracefully fall back to public channel videos!
+      if (e.status !== 401 && e.code !== 'oauth_expired' && e.code !== 'handle_only') throw e;
+    }
+  }
+
+  // Never-expiring @handle / public channel fallback
+  const rep = await channelReport(fallbackTarget, youtubeKey());
+  return (rep.videos || []).map((v) => ({
+    id: v.id,
+    title: v.title || '',
+    description: v.description || '',
+    tags: v.tags || [],
+    thumbnail: v.thumbnail || (v.id ? `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg` : ''),
+    publishedAt: v.publishedAt || '',
+    channel: rep.title || v.channel || '',
+    views: Number(v.views) || 0,
+    likes: Number(v.likes) || 0,
+    comments: Number(v.comments) || 0,
+    privacy: 'public',
+    seconds: Number(v.durationSeconds ?? v.seconds) || 0,
+    readOnly: true,
+  }));
 }
 
-const readHistory = () => { try { return JSON.parse(fs.readFileSync(HISTORY, 'utf8')); } catch { return {}; } };
+const readHistory = () => readJson(HISTORY, {});
 export const history = (id) => readHistory()[videoId(id)] || [];
 
 // YouTube counts a tag with spaces as if it were quoted, plus a comma between tags.
@@ -71,7 +99,7 @@ export async function save({ id, ...edit }) {
   // Keep the old version before changing anything, so it can always be restored.
   const all = readHistory();
   all[id] = [{ at: Date.now(), title: v.snippet.title, description: v.snippet.description, tags: v.snippet.tags || [] }, ...(all[id] || [])].slice(0, 20);
-  fs.writeFileSync(HISTORY, JSON.stringify(all));
+  writeJson(HISTORY, all, { space: 0 }); // the old titles must never be lost half-way
   // videos.update replaces the whole snippet, so carry over what is not edited here.
   const { categoryId, defaultLanguage, defaultAudioLanguage } = v.snippet;
   const snippet = { categoryId, ...(defaultLanguage && { defaultLanguage }), ...(defaultAudioLanguage && { defaultAudioLanguage }), ...next };
@@ -85,6 +113,33 @@ export async function comments(id) {
     const c = t.snippet.topLevelComment.snippet;
     return { id: t.id, author: c.authorDisplayName, text: c.textDisplay, likes: c.likeCount, at: c.publishedAt, replies: t.snippet.totalReplyCount };
   });
+}
+
+// Every comment nobody answered yet on the channel's 8 newest videos, newest first (one inbox instead of video by video).
+export async function inbox() {
+  const vids = (await myVideos()).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 8).filter((v) => v.comments);
+  const all = await Promise.all(vids.map(async (v) => (await comments(v.id)).filter((c) => !c.replies).map((c) => ({ ...c, video: { id: v.id, title: v.title } }))));
+  return all.flat().sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 40);
+}
+
+// The channel's About text (YouTube lets apps change it, not the channel's name or picture).
+export async function channelDescription(channel, description) {
+  const get = await fetch(`${YT}/channels?${new URLSearchParams({ part: 'brandingSettings', id: channel })}`, { headers: { Authorization: `Bearer ${await accessToken(channel)}` } }).then((r) => r.json());
+  const ch = get.items?.[0];
+  if (!ch) throw fail('That YouTube channel was not found.', 404);
+  const body = { id: channel, brandingSettings: { ...ch.brandingSettings, channel: { ...ch.brandingSettings.channel, description: String(description).replace(/[<>]/g, '').slice(0, 1000) } } };
+  const res = await fetch(`${YT}/channels?part=brandingSettings`, { method: 'PUT', headers: { Authorization: `Bearer ${await accessToken(channel)}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw fail(`YouTube: ${(await res.json().catch(() => ({}))).error?.message || res.status}`, 502);
+  return { ok: true };
+}
+
+// A comment under a video of one of your channels (the first comment: a question that starts the replies).
+export async function addComment({ videoId: v, text, channel }) {
+  text = String(text || '').trim();
+  if (!text || text.length > 500) throw fail('Write a comment of up to 500 characters.');
+  const res = await fetch(`${YT}/commentThreads?part=snippet`, { method: 'POST', headers: { Authorization: `Bearer ${await accessToken(channel)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ snippet: { videoId: videoId(v), topLevelComment: { snippet: { textOriginal: text } } } }) });
+  if (!res.ok) throw fail(`YouTube: ${(await res.json().catch(() => ({}))).error?.message || res.status}`, 502);
+  return { ok: true };
 }
 
 export async function reply({ id, text }) {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAss, snapClips, cleanStyle, cutPoints, fillUntimed } from './shorts.js';
+import { clipLength } from '../shared/clipLength.js';
+import { buildAss, snapClips, cleanStyle, cutPoints, fillUntimed, subtleWords } from './shorts.js';
 
 const words = 'This is the {secret}. Nobody tells you'.split(' ').map((word, i) => ({ word, start: i, end: i + 0.8 }));
 
@@ -47,6 +48,13 @@ test('snapClips snaps to words, drops overlaps and keeps best first', () => {
   assert.ok(Math.abs(out[0].end - 39.98) < 0.01); // a breath, but not into the next word
 });
 
+test('clip length: 0 to 20 minutes, never upside down', () => {
+  assert.deepEqual(['20-45', '0-1200', '600-30', '9999-9999', 'x', undefined].map(clipLength), [[20, 45], [5, 1200], [600, 605], [1195, 1200], [20, 45], [20, 45]]);
+  const seg = Array.from({ length: 360 }, (_, i) => ({ start: i * 5, end: i * 5 + 4.5, text: 'a.' })), w = seg.map((s) => ({ word: 'a.', start: s.start, end: s.end }));
+  const [c] = snapClips([{ start: 100, end: 160, title: '', score: 1, reason: '' }], seg, w, { duration: 1800, minLen: 900, maxLen: 1200 });
+  assert.ok(c.end - c.start >= 900 && c.end - c.start <= 1201); // the AI's short pick grows to the length asked for
+});
+
 test('snapClips grows picks that are too short by whole sentences', () => {
   const seg = [0, 5, 10, 15, 20].map((start) => ({ start, end: start + 4.5, text: 'a' }));
   const w = seg.map((s) => ({ word: 'a', start: s.start, end: s.end }));
@@ -55,4 +63,12 @@ test('snapClips grows picks that are too short by whole sentences', () => {
   assert.deepEqual(pick(5, 9.5), [5, 20]);
   assert.deepEqual(pick(20, 24.5), [10, 25]);
   assert.deepEqual(pick(0, 24.5), [0, 15]);
+});
+
+test('Subtle captions: only a plain style name passes, and the words go over in its format', () => {
+  assert.equal(cleanStyle({ subtle: 'glide' }).subtle, 'glide');
+  for (const bad of ['../x', 'glide --out', 'Glide', '']) assert.equal(cleanStyle({ subtle: bad }).subtle, '');
+  const w = subtleWords([{ word: ' Hello', start: 0.1, end: 0.5 }, { word: ' ', start: 0.5, end: 0.6 }, { word: 'world', start: 0.6, end: 1.0049 }], 12.3, { w: 1080, h: 1920 });
+  assert.deepEqual(w.words, [{ text: 'Hello', startMs: 100, endMs: 500, prob: 1 }, { text: 'world', startMs: 600, endMs: 1005, prob: 1 }]);
+  assert.deepEqual([w.source.width, w.source.height, w.source.durationMs], [1080, 1920, 12300]);
 });
