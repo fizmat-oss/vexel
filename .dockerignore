@@ -6,5 +6,4 @@ dist
 hosting/.env
 docs
 city-models
-extension
 *.log
