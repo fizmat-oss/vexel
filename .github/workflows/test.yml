@@ -80,6 +80,14 @@ jobs:
           same "same data after an update" "$(docker exec vexel-anna cat /data/mine.txt)" kept
           echo ben | customer delete ben
           if docker volume inspect vexel-ben >/dev/null 2>&1; then echo "ben's data is still here"; exit 1; fi
+      - name: Docker on your own computer, as the README says
+        run: |
+          docker compose up -d
+          for i in $(seq 60); do
+            link=$(docker compose logs vexel | grep -o 'http://[^ ]*?key=[^ ]*' | tail -1) || true
+            [[ -n "$link" ]] && curl -sfL -c jar -b jar "$link" | grep -q 'id="root"' && exit 0; sleep 1
+          done
+          echo "::error::the Docker link does not open Vexel"; exit 1
       - if: failure()
         run: |
           note() { echo "::warning::$(cut -c1-300 | sed 's/key=.*/key=.../; s/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
