@@ -5,5 +5,4 @@ dist
 .env
 hosting/.env
 docs
-city-models
 *.log

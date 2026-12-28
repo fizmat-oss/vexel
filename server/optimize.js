@@ -122,17 +122,6 @@ export async function inbox() {
   return all.flat().sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 40);
 }
 
-// The channel's About text (YouTube lets apps change it, not the channel's name or picture).
-export async function channelDescription(channel, description) {
-  const get = await fetch(`${YT}/channels?${new URLSearchParams({ part: 'brandingSettings', id: channel })}`, { headers: { Authorization: `Bearer ${await accessToken(channel)}` } }).then((r) => r.json());
-  const ch = get.items?.[0];
-  if (!ch) throw fail('That YouTube channel was not found.', 404);
-  const body = { id: channel, brandingSettings: { ...ch.brandingSettings, channel: { ...ch.brandingSettings.channel, description: String(description).replace(/[<>]/g, '').slice(0, 1000) } } };
-  const res = await fetch(`${YT}/channels?part=brandingSettings`, { method: 'PUT', headers: { Authorization: `Bearer ${await accessToken(channel)}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!res.ok) throw fail(`YouTube: ${(await res.json().catch(() => ({}))).error?.message || res.status}`, 502);
-  return { ok: true };
-}
-
 // A comment under a video of one of your channels (the first comment: a question that starts the replies).
 export async function addComment({ videoId: v, text, channel }) {
   text = String(text || '').trim();

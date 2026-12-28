@@ -113,7 +113,7 @@ export default function LaunchChannel() {
     const file = e.target.files?.[0];
     if (!file) return;
     uploadAct.run(async () => {
-      const res = await request('/api/city/avatar', {
+      const res = await request('/api/profiles/avatar', {
         method: 'POST',
         headers: { 'Content-Type': file.type || 'image/png' },
         body: file,

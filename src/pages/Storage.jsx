@@ -2,7 +2,21 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { ErrorText, useAction } from '../ui.jsx';
 
+const bytes = (n) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 const size = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`);
+
+// The daily copy of what Vexel knows.
+function Backups() {
+  const [b, setB] = useState(null), act = useAction();
+  useEffect(() => { act.run(async () => setB(await api('/api/backup'))); }, []);
+  return (<section className="panel">
+    <h2>Backups</h2>
+    <p>Every day Vexel saves a copy of your automations, the results and every post's texts{b && <> into <code>{b.folder}</code></>}.{b?.folder.includes('OneDrive') && ' It is in OneDrive, so even a broken PC loses nothing.'} Keys and passwords are never copied there; videos neither (too big).</p>
+    <button type="button" className="small" disabled={act.loading} onClick={() => act.run(async () => setB(await api('/api/backup', { body: {} })))}>Back up now</button>
+    <ErrorText error={act.error} />
+    {b && (b.days.length ? <ul className="next-posts">{b.days.map((x) => <li key={x.day}>🗄️ {x.day} <span className="muted">· {bytes(x.bytes)}</span></li>)}</ul> : <p className="muted">No backup yet: the first one is made within an hour.</p>)}
+  </section>);
+}
 
 export default function Storage() {
   const [d, setD] = useState(null);
@@ -35,6 +49,7 @@ export default function Storage() {
         <div><h2>Videos already posted</h2><p className="muted">{d.posted.length} copies, {size(posted)}. They are online; here only the history stays.</p></div>
         <button className="secondary" disabled={act.loading || !d.posted.length} onClick={() => confirm(`Delete the copies of ${d.posted.length} posted videos from this PC? They stay on YouTube and TikTok.`) && act.run(async () => { const r = await api('/api/storage/clean-posted', { body: {} }); setDone(`${size(r.bytes)} freed.`); await load(); })}>Delete copies</button>
       </section>
+      <Backups />
       <h2>Biggest videos in the Shorts maker</h2>
       {d.jobs.slice(0, 30).map((j) => (
         <section key={j.id} className="panel job-head">

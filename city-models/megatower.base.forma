@@ -1,5 +1,0 @@
-hull = box(14, 14, 30, z0=0) | add(box(10, 10, 25, z0=30)) | add(box(6, 6, 15, z0=55)) | mat("hull", color=(0.08, 0.07, 0.14), metallic=0.7, roughness=0.3)
-lit_cyan = box(14.4, 14.4, 0.5, z0=29.6) | add(box(10.4, 10.4, 0.5, z0=54.6)) | add(box(14.3, 14.3, 0.25), at=[(0, 0, 4 + 5 * i) for i in range(5)]) | mat("lit_cyan", color=(0.1, 0.9, 1), emissive=(0.1, 0.9, 1))
-lit_pink = box(0.4, 14.6, 26, at=(7, 0, 0), z0=2) | add(box(0.4, 10.6, 22, at=(5, 0, 0), z0=32)) | mat("lit_pink", color=(1, 0.2, 0.7), emissive=(1, 0.15, 0.65))
-antenna = cyl(0.25, 14, z0=70) | mat("antenna", color=(0.3, 0.3, 0.35), metallic=0.8)
-lit_beacon = sphere(0.6, at=(0, 0, 84.4)) | mat("lit_beacon", color=(1, 0.15, 0.15), emissive=(1, 0, 0))

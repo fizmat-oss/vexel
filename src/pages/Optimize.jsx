@@ -243,7 +243,7 @@ function Comment({ c, v }) {
   const act = useAction();
   return (
     <li className="comment">
-      <div><strong>{c.author}</strong> <span className="muted">{when(c.at)} · {fmt(c.likes)} likes · {c.replies} replies</span><p>{c.text}</p>
+      <div><strong>{c.author}</strong> <span className="muted">{c.video && `on “${c.video.title}” · `}{when(c.at)} · {fmt(c.likes)} likes · {c.replies} replies</span><p>{c.text}</p>
         {sent ? <p className="up">Reply posted.</p> : text === null ? (
           <p className="actions"><button className="link" onClick={() => setText('')}>Reply</button>
             <button className="link" disabled={act.loading} onClick={() => act.run(async () => setText((await api('/api/generate', { body: { kind: 'reply', input: { videoTitle: v.title, comment: c.text } } })).reply))}>{act.loading ? 'Writing…' : 'Draft with AI'}</button></p>
@@ -261,6 +261,22 @@ function CommentsTab({ v }) {
   const [error, setError] = useState('');
   useEffect(() => { api(`/api/optimize/comments?id=${v.id}`).then(setList, (e) => setError(e.message)); }, [v.id]);
   return <><h2>Comments</h2><ErrorText error={error} />{!list && !error && <p className="muted">Loading…</p>}{list && (list.length ? <ul className="list panel">{list.map((c) => <Comment key={c.id} c={c} v={v} />)}</ul> : <p className="muted">No comments on this video (or comments are off).</p>)}</>;
+}
+
+// Every comment on the channel that nobody answered yet.
+function Inbox() {
+  const [list, setList] = useState(null);
+  const act = useAction();
+  useEffect(() => { act.run(async () => setList(await api('/api/comments'))); }, []);
+  return (
+    <>
+      <p><a href="#/optimize">← Your videos</a></p>
+      <p className="muted">Comments on your YouTube videos that nobody answered yet. Answering brings more views. (TikTok does not let apps read comments.)</p>
+      <ErrorText error={act.error} />
+      {act.loading && <p className="muted">Loading…</p>}
+      {list && (list.length ? <ul className="list panel">{list.map((c) => <Comment key={c.id} c={c} v={c.video} />)}</ul> : <p className="muted">No unanswered comments. 🎉</p>)}
+    </>
+  );
 }
 
 function Studio({ v, videos, onSaved, onDirty }) {
@@ -326,6 +342,7 @@ export default function Optimize({ params }) {
     addEventListener('beforeunload', warn);
     return () => removeEventListener('beforeunload', warn);
   }, [dirty]);
+  if (params.has('comments')) return <Inbox />;
   if (error) return <><ErrorText error={error} /><p><a href="#/settings">Open Settings →</a></p></>;
   if (!videos) return <p className="muted" role="status"><span className="spinner" aria-hidden="true" /> Loading your videos…</p>;
   if (!videos.length) return <p className="muted">This channel has no videos yet.</p>;
@@ -338,7 +355,7 @@ export default function Optimize({ params }) {
         <button className="icon" aria-label="Previous video" disabled={i === 0} onClick={() => open(i - 1)}><ChevronLeft size={18} /></button>
         {videos.slice(strip, strip + 5).map((x, n) => <button key={x.id} className={`strip-item ${x.id === v.id ? 'on' : ''}`} aria-label={x.title} aria-current={x.id === v.id ? 'true' : undefined} title={x.title} onClick={() => open(strip + n)}><img src={x.thumbnail} alt="" /></button>)}
         <button className="icon" aria-label="Next video" disabled={i === videos.length - 1} onClick={() => open(i + 1)}><ChevronRight size={18} /></button>
-        <span className="muted"><strong>{i + 1}</strong> of {videos.length}</span>
+        <span className="muted"><strong>{i + 1}</strong> of {videos.length} · <a href="#/optimize?comments=1">Unanswered comments</a></span>
       </div>
       <Studio key={v.id} v={v} videos={videos} onDirty={setDirty} onSaved={(patch) => setVideos((all) => all.map((x) => (x.id === v.id ? { ...x, ...patch } : x)))} />
     </>

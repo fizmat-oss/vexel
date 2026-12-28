@@ -4,6 +4,7 @@ import { ErrorText, useAction } from '../ui.jsx';
 
 const nice = (ms) => new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const LABEL = { good: 'OK', ok: 'Look at this', bad: 'Fix this' };
+const PROFILE = { waiting: 'waiting for its browser', claimed: 'being changed now', done: 'done', error: 'failed' };
 
 function Account({ a, reload }) {
   const act = useAction();
@@ -16,6 +17,7 @@ function Account({ a, reload }) {
   });
   const login = () => act.run(async () => { await api('/api/accounts/login', { body: { account: a.account } }); setSaid("TikTok's sign-in page is open in Firefox. Sign in there."); });
   const fix = () => act.run(async () => { await api('/api/chrome/fix', { body: { account: a.account } }); setSaid('Done: give Chrome a minute.'); });
+  const rename = () => act.run(async () => { await api('/api/profiles', { body: { id: a.autoId } }); setSaid('The name goes on TikTok the next time its browser is open.'); await reload(); });
   return (
     <section className="panel">
       <div className="job-head">
@@ -26,10 +28,12 @@ function Account({ a, reload }) {
       <p className="muted">{a.browser ? `In ${a.browser === 'firefox' ? 'Firefox' : 'Chrome'}${a.seen ? `, last answered ${nice(a.seen)}` : ', has not answered since Vexel started'}` : 'In no browser'}{a.automations.length > 0 && ` · Automation: ${a.automations.join(', ')}`}</p>
       <p className="muted">{a.last ? <>Last post {nice(a.last.at)}: {a.last.url ? <a href={a.last.url} target="_blank" rel="noreferrer">{a.last.title}</a> : a.last.title}</> : 'Nothing posted yet.'}</p>
       <p className="muted"><a href="#/autopost">{a.failed} failed · {a.waiting} waiting for you · {a.scheduled} scheduled</a>{a.next && `, next ${nice(a.next)}`}</p>
+      {a.profile && <p className="muted">TikTok profile “{a.profile.name}”: {PROFILE[a.profile.status]}{a.profile.error && `. ${a.profile.error}`}</p>}
       <div className="row wrap">
         {a.check && <button type="button" className="small" disabled={act.loading} onClick={look}>{act.loading ? 'Looking…' : 'Look on TikTok for failed posts'}</button>}
         {a.login && <button type="button" className="secondary small" disabled={act.loading} onClick={login}>Open sign-in</button>}
         {a.browser === 'chrome' && <button type="button" className="secondary small" disabled={act.loading} onClick={fix}>Fix Chrome</button>}
+        {a.autoId && <button type="button" className="secondary small" disabled={act.loading} onClick={rename}>Put the automation's name on TikTok</button>}
       </div>
       {said && <p role="status">{said}</p>}
       <ErrorText error={act.error} />

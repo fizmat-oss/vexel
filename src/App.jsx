@@ -4,7 +4,7 @@ import {
   MessageSquarePlus, Search, TrendingUp, Eye, Type, PenLine, ImagePlus, Mic, Upload as UploadIcon,
   Settings as SettingsIcon, ChevronDown, Scissors, ChartLine, Telescope, RectangleHorizontal, ChartColumn,
   House, SquareSplitVertical, CalendarClock, Clapperboard, Music as MusicIcon, CalendarDays, Trophy,
-  HardDrive, Menu, X, Radar, Network, Bot, Landmark, Smile, BotMessageSquare, LayoutTemplate,
+  HardDrive, Menu, X, Radar, Network, Bot, Smile, BotMessageSquare, LayoutTemplate,
   FlaskConical, SlidersHorizontal, Radio, MessageSquareText, Flame, Microscope, DollarSign, Rocket, Users,
 } from 'lucide-react';
 import Home from './pages/Home.jsx';
@@ -47,7 +47,6 @@ const Packaging = lazy(() => import('./pages/Packaging.jsx'));
 const ScriptLab = lazy(() => import('./pages/ScriptLab.jsx'));
 const Niches = lazy(() => import('./pages/Niches.jsx'));
 const Accounts = lazy(() => import('./pages/Accounts.jsx'));
-const City = lazy(() => import('./pages/City.jsx'));
 
 // [id, label, component, icon, group, hideTitle?]
 // Organized into 5 crisp Mission Control pillars + collapsible Asset Kit.
@@ -88,7 +87,6 @@ const PAGES = [
   ['calendar', 'Calendar', Calendar, CalendarDays, 'Autopilot'],
   ['autopost', 'Posts', AutoPost, CalendarClock, 'Autopilot'],
   ['accounts', 'TikTok Accounts', Accounts, Users, 'Autopilot'],
-  ['city', 'AI City', City, Landmark, 'Autopilot'],
 
   // Pillar 5: Performance (Track & Compound)
   ['results', 'Results', Results, Trophy, 'Performance'],

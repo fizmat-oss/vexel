@@ -26,7 +26,7 @@ import * as autopost from './autopost.js';
 import * as radar from './radar.js';
 import * as nicheMap from './map.js';
 import * as pilot from './pilot.js';
-import * as city from './city.js';
+import * as profiles from './profiles.js';
 import * as agents from './agents.js';
 import * as chrome from './chrome.js';
 import * as accounts from './accounts.js';
@@ -235,12 +235,12 @@ const routes = {
   'GET /api/accounts': () => accounts.overview(),
   'POST /api/accounts/login': async (req) => firefox.openSignup({ account: text((await readJson(req)).account, 60), login: true, openGmail: false }),
   'POST /api/posts/rewrite': async (req) => autopost.rewrite(await readJson(req)),
-  // A post first; with none to do, a profile change from the government, only to an extension of this very version
+  // A post first; with none to do, a profile change, only to an extension of this very version
   // (an older one reloads itself on this answer, and a job handed to it would be lost).
   'POST /api/ext/next': async (req) => {
     const b = await readJson(req), r = autopost.extNext(b);
     if (r.id || r.firefoxOnly || b.version !== autopost.EXT_VERSION) return r;
-    const profile = city.profileFor(text(b.account, 60));
+    const profile = profiles.profileFor(text(b.account, 60));
     return { ...r, profile, scout: profile ? null : scout.next(text(b.account, 60)) };
   },
   // Firefox's add-on checking in for its other accounts while one job runs: noted, nothing handed out.
@@ -255,11 +255,11 @@ const routes = {
   'GET /api/scout': () => scout.view(),
   'POST /api/scout/account': async (req) => scout.setAccount((await readJson(req)).account),
   'POST /api/scout/run': () => scout.runNow(),
-  'POST /api/ext/profile': async (req) => { const b = await readJson(req); return city.profileDone({ id: text(b.id, 40), error: b.error ? text(b.error, 300) : '', later: +b.later || 0 }); },
+  'POST /api/ext/profile': async (req) => { const b = await readJson(req); return profiles.profileDone({ id: text(b.id, 40), error: b.error ? text(b.error, 300) : '', later: +b.later || 0 }); },
   // The extension's own: one post's caption and its video (it used to download the whole post list).
   'GET /api/ext/post': (req, url) => { const p = autopost.posts().find((x) => x.id === url.searchParams.get('id')); if (!p) throw Object.assign(new Error('That post no longer exists in Vexel.'), { status: 404 }); return { caption: Object.values(p.tt || {}).find((o) => o.caption)?.caption || p.caption || p.title || '', title: p.title }; },
   'GET /api/ext/video': (req, url, res) => sendVideo(req, res, autopost.extVideo(url.searchParams.get('id'))),
-  'GET /api/ext/picture': (req, url, res) => { const p = city.picture(text(url.searchParams.get('id'), 40)); sendVideo(req, res, p.file, p.type); },
+  'GET /api/ext/picture': (req, url, res) => { const p = profiles.picture(text(url.searchParams.get('id'), 40)); sendVideo(req, res, p.file, p.type); },
   'POST /api/ext/result': async (req) => { const p = autopost.extResult(await readJson(req)); return { status: p.status }; },
   'POST /api/posts/move': async (req) => autopost.move(await readJson(req)),
   'GET /api/calendar': (req, url) => {
@@ -345,7 +345,7 @@ const routes = {
   'POST /api/agents/bot': async (req) => { const b = await readJson(req); return agents.setBot({ id: text(b.id, 60), token: text(b.token, 120) }); },
   'POST /api/agents/channel': async (req) => { const b = await readJson(req); return agents.createChannel({ banner: text(b.banner, 60), account: text(b.account, 30), profile: text(b.profile, 30), brief: text(b.brief, 500), freedom: text(b.freedom, 5) }); },
   'POST /api/agents/launch': async (req) => agents.launchChannel(await readJson(req)),
-  'POST /api/city/avatar': async (req) => city.saveAvatar(await readRaw(req, 10e6), req.headers['content-type']),
+  'POST /api/profiles/avatar': async (req) => profiles.saveAvatar(await readRaw(req, 10e6), req.headers['content-type']),
   'POST /api/agents/edit': async (req) => { const b = await readJson(req); return agents.edit({ id: text(b.id, 60), on: b.on, freedom: text(b.freedom, 5), name: text(b.name, 20) }); },
   'POST /api/agents/settings': async (req) => agents.updateChannelSettings(await readJson(req)),
   'POST /api/agents/say': async (req) => { const b = await readJson(req); return agents.answer(text(b.to, 60), text(b.text, 2000)); },
@@ -359,11 +359,6 @@ const routes = {
   'POST /api/agents/meeting': () => { agents.meeting({ asked: true }).catch((e) => agents.say('chief', `The meeting failed: ${e.message}`)); return agents.view(); },
   'POST /api/agents/research': () => { agents.research().catch((e) => agents.say('scout', `Research failed: ${e.message}`)); return agents.view(); },
   'DELETE /api/agents': (req, url) => agents.remove(text(url.searchParams.get('id'), 60)),
-  'GET /api/city': () => ({ ...city.city(), busy: city.busy() }),
-  'POST /api/city/court': () => city.courtNow(),
-  'POST /api/city/undo': () => city.undo(),
-  'POST /api/city/recruit/ideas': () => city.recruitIdeas(),
-  'POST /api/city/recruit': async (req) => { const b = await readJson(req); return city.recruit({ idea: b.idea, handle: text(b.handle, 30), profile: text(b.profile, 30) }); },
   'POST /api/chrome/fix': async (req) => chrome.fix(text((await readJson(req)).account, 60)),
   'GET /api/news': () => news.list(),
   'POST /api/news': () => news.writeNow(),
@@ -373,13 +368,7 @@ const routes = {
   'GET /api/titletests': () => titletest.list(),
   'POST /api/titletests': async (req) => { const b = await readJson(req); return titletest.start({ id: text(b.id, 20), b: text(b.b, 100) }); },
   'DELETE /api/titletests': (req, url) => titletest.stop(text(url.searchParams.get('id'), 20)),
-  'POST /api/city/lawyer': async (req) => city.hireLawyer(text((await readJson(req)).id, 40)),
-  // vote: true (guilty), false (not guilty) or null (the judge decides now)
-  'POST /api/city/jury': async (req) => { const b = await readJson(req); return city.juryVote(typeof b.vote === 'boolean' ? b.vote : undefined, +b.at || 0); },
-  'POST /api/city/buy': async (req) => { const b = await readJson(req); return city.buy(text(b.id, 40), text(b.item, 20)); },
-  'POST /api/city/election': () => city.electionNow(),
-  'GET /api/city/press': (req, url, res) => { const p = city.pressPicture(text(url.searchParams.get('id'), 40)); sendVideo(req, res, p.file, p.type); },
-  'POST /api/city/profile': async (req) => city.queueProfile(text((await readJson(req)).id, 40)),
+  'POST /api/profiles': async (req) => profiles.queueProfile(text((await readJson(req)).id, 40)),
   'GET /api/chrome': () => chrome.state(),
   'GET /api/map': () => nicheMap.map(autopost.posts(), autopost.automations()),
   'POST /api/map/advice': async (req) => nicheMap.advice(autopost.posts(), text((await readJson(req)).account, 200)),

@@ -1,3 +1,0 @@
-body = cone(20, 2, 34, segs=4, z0=0) | rot(0, 0, 45) | mat("body", color=(0.1, 0.08, 0.16), metallic=0.6, roughness=0.3)
-lit_bands = cone(20.3, 2.3, 34, segs=4, z0=0) | rot(0, 0, 45) | intersect(box(60, 60, 0.6, z0=0) | array(6, (0, 0, 5.5))) | mat("lit_bands", color=(1, 0.8, 0.1), emissive=(1, 0.7, 0.1))
-lit_tip = sphere(1.6, at=(0, 0, 35)) | mat("lit_tip", color=(0.1, 0.9, 1), emissive=(0.1, 0.9, 1))

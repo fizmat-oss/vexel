@@ -387,7 +387,7 @@ export default function Agents() {
                 </select>
                 <button type="button" className="secondary small" disabled={act.loading || !sc.account || sc.running} onClick={() => act.run(async () => setSc(await api('/api/scout/run', { body: {} })))}>{sc.running ? 'Reading now…' : 'Read TikTok now'}</button>
               </div>
-              {!sc.accounts.length && <p className="muted">No TikTok account has the Vexel extension set up yet. Add it in a Chrome profile first (see the City page).</p>}
+              {!sc.accounts.length && <p className="muted">No TikTok account has the Vexel extension set up yet. Add it in a Chrome profile first (see <a href="#/launch">Launch Channel</a>).</p>}
               {sc.last > 0 && <p className="muted">Last read: {time(sc.last)} · {sc.videos} videos kept · {Object.keys(sc.glossary).length} words learned</p>}
               {sc.topics.length > 0 && <ul className="next-posts">{sc.topics.map((t) => <li key={t.name}><strong>{t.name}</strong>: {t.why} <span className="muted">{t.hashtags.map((h) => `#${h}`).join(' ')}{t.niches.length ? ` · niches: ${t.niches.join(', ')}` : ''}</span></li>)}</ul>}
               <ErrorText error={act.error} />

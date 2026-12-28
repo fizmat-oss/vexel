@@ -565,12 +565,10 @@ export function saveAutomation(b) {
     since: old?.on && on ? old.since : Date.now(), // only videos made after it was switched on
     checks: checks.length ? checks : EVERY_5_HOURS, asap, checkDays: [1, 2, 3, 7].includes(+b.checkDays) ? +b.checkDays : 1, perCheck: whole(b.perCheck, 1, 5, 1), older: b.older === true, queue: old?.source === source ? old.queue || [] : [], channelIds: old?.channelIds || {}, checkedAt: old?.checkedAt || 0,
     pilot: ['off', 'suggest', 'auto'].includes(b.pilot) ? b.pilot : 'suggest', pilotLog: old?.pilotLog || [], pilotIdea: old?.pilotIdea || null, pilotTrial: old?.pilotTrial || null, pilotCheckedAt: old?.pilotCheckedAt || 0,
-    jailUntil: jailed(old || {}) ? old.jailUntil : 0, // editing it does not end a jail sentence (Undo does)
   };
   save(AUTOS, old ? all.map((x) => (x.id === a.id ? a : x)) : [...all, a]);
   return a;
 }
-export const jailed = (a, now = Date.now()) => a.jailUntil > now; // sentenced by the city court
 export const removeAutomation = (id) => save(AUTOS, automations().filter((a) => a.id !== id));
 export const patchAuto = (id, patch) => save(AUTOS, automations().map((a) => (a.id === id ? { ...a, ...patch } : a)));
 // Rebinds an automation and any unsent posts from an initial/placeholder TikTok handle to the real signed-in handle.
@@ -787,7 +785,7 @@ async function advance(a, jobs, force) {
   }
   // 2. Videos made by hand on the Shorts page.
   if (a.source === 'clips') {
-    for (const job of jobs.filter((j) => a.on && !jailed(a) && j.status === 'done' && !j.autoId && j.createdAt > a.since && !a.handled.includes(j.id))) {
+    for (const job of jobs.filter((j) => a.on && j.status === 'done' && !j.autoId && j.createdAt > a.since && !a.handled.includes(j.id))) {
       a.handled = [...a.handled, job.id].slice(-200);
       patchAuto(a.id, { handled: a.handled });
       for (const c of pickClips(a, job)) await post(a, job.id, c.i);
@@ -800,7 +798,7 @@ async function advance(a, jobs, force) {
   if (a.source === 'streamers') return;
   // 3. New long videos of the followed channels: looked for at the check times (or "Make clips now"), then clipped one by one, oldest first.
   if (a.source === 'uploads') {
-    if (!force && (!a.on || jailed(a, now) || now < a.retryAt || now < (G.ytCooldownUntil || 0) || mine.some((p) => p.status === 'writing'))) return;
+    if (!force && (!a.on || now < a.retryAt || now < (G.ytCooldownUntil || 0) || mine.some((p) => p.status === 'writing'))) return;
     let queue = a.queue || [];
     if (force || dueCheck(a.checks || EVERY_5_HOURS, a.checkedAt || a.since, now, a.checkedAt ? a.checkDays || 1 : 1)) {
       const found = await newUploads(a);
@@ -815,7 +813,7 @@ async function advance(a, jobs, force) {
   // 4. Free times in the next 24 hours: pick a new video.
   const free = slots(a, now, 2).filter((t) => t <= now + 24 * HOUR && !used.includes(t)).length;
   if (!force) {
-    if (!a.on || jailed(a, now) || !free || now < a.retryAt || (a.source !== 'ai' && now < (G.ytCooldownUntil || 0)) || mine.some((p) => p.status === 'writing')) return;
+    if (!a.on || !free || now < a.retryAt || (a.source !== 'ai' && now < (G.ytCooldownUntil || 0)) || mine.some((p) => p.status === 'writing')) return;
     waiting();
   }
   if (a.source === 'ai') await startAi(automations().find((x) => x.id === a.id) || a); // the idea list may just have been edited
@@ -844,7 +842,6 @@ export async function runNow(id) {
   if (!a || a.source === 'clips') throw fail('This automation cannot be started by hand.');
   if (a.source === 'streamers') throw fail('Streamer automations cut clips automatically whenever the streamer goes live (open Live Streamers to check status).');
   if (a.run || G.making.has(id)) throw fail('It is already making a video.');
-  if (jailed(a)) throw fail(`${a.name} is in the city jail until ${new Date(a.jailUntil).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.`);
   await runOne(a, shorts.list(), true);
   return list();
 }

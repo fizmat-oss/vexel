@@ -112,9 +112,9 @@ if (!process.env.NODE_TEST_CONTEXT) {
   clearInterval(G.timer);
   G.timer = setInterval(async () => {
     try {
-      const [autopost, city, scout] = await Promise.all([import('./autopost.js'), import('./city.js'), import('./scout.js')]); // here, not at the top: city.js imports this file
+      const [autopost, profiles, scout] = await Promise.all([import('./autopost.js'), import('./profiles.js'), import('./scout.js')]); // here, not at the top: they import this file
       const seen = autopost.seen();
-      wake([...autopost.extWaiting(), ...city.profileWaiting(), ...scout.waiting()], Object.fromEntries(seen.map((s) => [plain(s.account), s.at])), Date.now(), Object.fromEntries(seen.map((s) => [plain(s.account), s.firefoxAt || 0])));
+      wake([...autopost.extWaiting(), ...profiles.profileWaiting(), ...scout.waiting()], Object.fromEntries(seen.map((s) => [plain(s.account), s.at])), Date.now(), Object.fromEntries(seen.map((s) => [plain(s.account), s.firefoxAt || 0])));
     } catch (e) { console.error('Chrome:', e.message); }
   }, 15000);
 }

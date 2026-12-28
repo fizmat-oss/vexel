@@ -8,8 +8,6 @@ export const BRAND = {
   groupTitle: 'Vexel HQ',
   groupDescription: 'Vexel AI Creator Command Center — Chief, Scout, Medic, Judge & Channel Agents.',
   controlBotName: 'Vexel Control',
-  cityName: 'VEXEL CITY',
-  hqName: 'VEXEL HQ',
   colors: {
     bg: '#070a0d',
     side: '#0b1015',

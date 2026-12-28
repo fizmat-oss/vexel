@@ -28,7 +28,7 @@ export const stop = () => { const s = read(); s.account = ''; s.job = null; writ
 
 export const setAccount = (account) => {
   const a = plainAccount(String(account || ''));
-  if (a && !chrome.accounts()[a]) throw fail(`No Chrome profile has ${account} in its Vexel extension yet. Set it up on the Agents or City page first.`);
+  if (a && !chrome.accounts()[a]) throw fail(`No Chrome profile has ${account} in its Vexel extension yet. Set it up on the Launch Channel page first.`);
   const s = read(); s.account = a; s.job = null; write(s);
   return view();
 };

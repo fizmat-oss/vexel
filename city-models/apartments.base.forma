@@ -1,4 +1,0 @@
-slab = box(22, 9, 36, z0=0) | mat("slab", color=(0.11, 0.09, 0.17), metallic=0.4, roughness=0.5)
-lit_windows = box(22.3, 9.3, 0.7, at=[(0, 0, 2.5 + 3 * i) for i in range(11)]) | mat("lit_windows", color=(0.2, 0.1, 0.3), emissive=(0.95, 0.35, 0.85))
-lit_cyan = box(0.5, 9.5, 34, at=(-11, 0, 0), z0=1) | add(box(0.5, 9.5, 34, at=(11, 0, 0), z0=1)) | mat("lit_cyan", color=(0.1, 0.9, 1), emissive=(0.1, 0.9, 1))
-tanks = cyl(1.6, 3, segs=16, at=[(-6, 0, 0), (0, 0, 0), (6, 0, 0)], z0=36) | mat("tanks", color=(0.25, 0.22, 0.3), metallic=0.6)

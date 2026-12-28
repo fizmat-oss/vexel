@@ -21,8 +21,12 @@ export default function Easy() {
       <section className="easy-card">
         <h2>📰 What happened?</h2>
         {day ? <p className="easy-big">+{fmt(day.views)} views in the last 24 hours · {day.posted.length} video{day.posted.length === 1 ? '' : 's'} posted{day.streak > 1 ? ` · 🔥 ${day.streak} days in a row` : ''}</p> : <p>Loading…</p>}
-        {paper && <p>Today's paper: <strong>{paper.headline}</strong></p>}
-        <a className="button easy-btn" href="#/city?b=news&r=today">Read the newspaper</a>
+        {paper ? (
+          <details className="easy-paper"><summary>{new Date(paper.at).toDateString() === new Date().toDateString() ? "Today's paper" : 'The last paper'}: <strong>{paper.headline}</strong></summary>
+            {paper.stories.map((s) => <p key={s.title}><strong>{s.title}{/[.!?]$/.test(s.title) ? '' : '.'}</strong> {s.text}</p>)}
+            <p>💡 {paper.tip}</p>
+          </details>
+        ) : <button type="button" className="easy-btn" disabled={act.loading} onClick={() => act.run(async () => setPaper((await api('/api/news', { body: {} })).papers[0] || null))}>{act.loading ? 'Writing…' : "Write today's paper"}</button>}
       </section>
 
       <section className="easy-card">
@@ -48,9 +52,8 @@ export default function Easy() {
       </section>
 
       <div className="easy-grid">
-        <a className="button easy-btn" href="#/city">🏙️ My city</a>
-        <a className="button easy-btn" href="#/city?b=post&r=comments">💬 Answer comments</a>
-        <a className="button easy-btn" href="#/city?b=hire&r=ideas">🆕 New account</a>
+        <a className="button easy-btn" href="#/optimize?comments=1">💬 Answer comments</a>
+        <a className="button easy-btn" href="#/launch">🆕 New account</a>
         <a className="button easy-btn" href="#/results">🏆 Results</a>
       </div>
       <ErrorText error={act.error} />

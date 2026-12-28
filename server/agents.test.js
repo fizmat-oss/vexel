@@ -66,12 +66,6 @@ test('a yes or no answers the waiting question of that agent', async () => {
   assert.ok(ag.view().talk.some((m) => m.from === 'you' && m.text === 'yes please'));
 });
 
-test('a free "ok" never votes in a trial: only the jury buttons do', async () => {
-  fs.writeFileSync(path.join(root, 'agents.json'), JSON.stringify({ ...ag.state(), asks: [{ id: 'j1', agent: 'chief', action: { do: 'jury', court: 1 }, why: '', at: Date.now(), status: 'waiting' }] }));
-  await ag.answer('chief', 'ok', { quiet: true }).catch(() => {}); // goes to the Chief as a message (the AI is offline here)
-  assert.equal(ag.state().asks[0].status, 'waiting');
-});
-
 test('searchIdeas from the Scout survive in the automation file', () => {
   const a = ap.saveAutomation({ times: ['10:00'], ext: '@x', source: 'outlier', niche: 'space' });
   ap.patchAuto(a.id, { searchIdeas: ['comet atlas'] });
@@ -302,12 +296,6 @@ test('waiting questions are never pushed out by newer ones', async () => {
   assert.ok(ag.state().asks.some((q) => q.id === first.id && q.status === 'waiting'));
 });
 
-test('a trial video: each line 3 to 7 seconds, squeezed to fit under a minute', () => {
-  assert.deepEqual(ag.trialTimes([{ text: 'Short.' }, { text: 'x'.repeat(75) }, { text: 'x'.repeat(300) }]), [3, 5, 7]);
-  const long = ag.trialTimes(Array.from({ length: 12 }, () => ({ text: 'x'.repeat(300) })));
-  assert.ok(long.reduce((a, b) => a + b, 0) <= 52.5);
-});
-
 test('Scout commands in the group: refused while Scout is off; /scout lists them and /research runs when on', async () => {
   const fake = path.join(root, 'fake-l30.py');
   fs.writeFileSync(fake, 'import json\nprint(json.dumps({"results": []}))\n');
@@ -347,13 +335,13 @@ test('Scout: "7d" searches fewer days, /titles reads YouTube only, and asking in
 });
 
 test('launchChannel sets up Firefox niche & streamer-cutter channels with custom photo and rejects bad inputs', async () => {
-  const city = await import('./city.js');
+  const profiles = await import('./profiles.js');
   const streamers = await import('./streamers.js');
   const firefox = await import('./firefoxAddon.js');
 
   // Upload a tiny valid PNG header as custom avatar photo
   const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
-  const { file } = city.saveAvatar(png, 'image/png');
+  const { file } = profiles.saveAvatar(png, 'image/png');
   assert.match(file, /\.png$/);
 
   // 1. Firefox niche automation with custom photo & Gmail note
@@ -376,7 +364,7 @@ test('launchChannel sets up Firefox niche & streamer-cutter channels with custom
   const a1 = ap.automations().find((x) => x.id === r1.autoId);
   assert.deepEqual(a1.ext, ['@ff_space_daily']);
   assert.deepEqual(a1.niche, ['space facts', 'astrophysics']);
-  assert.equal(city.city().profiles.some((p) => p.account === '@ff_space_daily' && p.picture === file && p.name === 'Space Daily'), true);
+  assert.equal(profiles.list().some((p) => p.account === '@ff_space_daily' && p.picture === file && p.name === 'Space Daily'), true);
 
   // 2. Firefox streamer cutter tracking Twitch + Kick streamers directly to TikTok
   const r2 = await ag.launchChannel({
@@ -491,7 +479,7 @@ test('launchChannel sets up Firefox niche & streamer-cutter channels with custom
   assert.equal(ag.state().agents.find((x) => x.id === r2.agentId).account, '@real_xqc_vip');
   assert.ok(streamers.list().find((x) => x.handle === 'xqc').ext.includes('@real_xqc_vip'));
   assert.equal(streamers.list().find((x) => x.handle === 'xqc').ext.includes('@xqc_clips_ff'), false);
-  assert.equal(city.city().profiles.some((p) => p.account === '@real_xqc_vip' && p.name === 'xQc & Adin Clips'), true);
+  assert.equal(profiles.list().some((p) => p.account === '@real_xqc_vip' && p.name === 'xQc & Adin Clips'), true);
 });
 
 

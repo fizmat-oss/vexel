@@ -117,7 +117,7 @@ export function undo(id) {
 export async function check(a, posts, now = Date.now()) {
   const mode = a.pilot || 'suggest';
   if (mode === 'off' || !a.on) return;
-  const mine = posts.filter((p) => p.autoId === a.id && (p.createdAt || 0) > (a.bornAt || 0)) /* a reborn account (city.js) starts fresh */, rows = results.report(mine).rows, t = a.pilotTrial;
+  const mine = posts.filter((p) => p.autoId === a.id && (p.createdAt || 0) > (a.bornAt || 0)) /* counted from its start date */, rows = results.report(mine).rows, t = a.pilotTrial;
   if (t) {
     const made = new Set(mine.filter((p) => p.createdAt > t.at).map((p) => p.id)), after = rows.filter((r) => made.has(r.id)); // videos made with the change
     if (after.length < ENOUGH || now - t.at < WEEK) return;

@@ -369,36 +369,15 @@ nav a svg { transition: transform .2s; } nav a:hover svg { transform: scale(1.15
 @media (max-width: 900px) { .control-grid { grid-template-columns: 1fr; } .calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); } .result-row { grid-template-columns: 1fr; } .results-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* ---------- AI accounts city (3D, three.js in city3d.js) ---------- */
-.city3d { position: relative; height: min(68vh, 640px); min-height: 380px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #0b1026; touch-action: none; }
-.city3d canvas { display: block; width: 100%; height: 100%; cursor: grab; }
-.city3d canvas:active { cursor: grabbing; }
-.city-banner { position: absolute; left: 50%; top: 14px; translate: -50% 0; max-width: min(640px, 92%); background: rgba(255, 255, 255, .95); color: #1a1625; font-weight: 600; padding: 10px 16px; border-radius: 14px; box-shadow: 0 8px 26px #0008; display: flex; gap: 10px; align-items: center; }
-.city3d:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.city-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s; } .city-fade.on { opacity: 1; }
-.city-hint { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; margin: 0; max-width: 92%; text-align: center; font-size: 13px; color: #fff; background: rgba(12, 10, 20, .7); padding: 6px 12px; border-radius: 999px; pointer-events: none; }
-.city-sound { position: absolute; top: 10px; right: 10px; z-index: 2; }
-.city-talk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 0; } .city-talk label { font-weight: 600; } .city-talk input { flex: 1 1 260px; }
-.city-empty { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; }
-.city-rooms { margin-top: 14px; }
-.city-rooms .utabs { margin: 10px 0 14px; }
 .utabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
-.city-rooms blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel-2); border-radius: 8px; }
-.city-laws li { margin: 6px 0; }
-.city-videos { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.city-videos li { display: flex; gap: 10px; align-items: center; background: var(--panel-2); border-radius: 10px; padding: 8px; }
-.city-videos img, .city-thumb { width: 54px; height: 96px; object-fit: cover; border-radius: 6px; flex: none; display: grid; place-items: center; background: var(--line); font-size: 22px; }
 .good-text { color: var(--good); font-weight: 700; } .bad-text { color: var(--bad); font-weight: 700; }
-.city-rank { padding-left: 22px; } .city-rank li { margin: 6px 0; }
-.city-paper { background: #f5f0e6; color: #1c1917; border-radius: 12px; padding: 14px 18px; margin: 12px 0; font-family: Georgia, 'Times New Roman', serif; }
-.city-paper h3 { font-size: 22px; margin: 4px 0 10px; } .city-paper .muted { color: #57534e; }
-.city-form { display: grid; gap: 10px; max-width: 560px; margin: 10px 0; } .city-form label { display: grid; gap: 4px; }
-.city-comments li { margin: 12px 0; } .city-comments textarea { width: 100%; margin-top: 6px; }
+.tool-form { display: grid; gap: 10px; max-width: 560px; margin: 10px 0; } .tool-form label { display: grid; gap: 4px; }
 /* ---------- Easy mode: big buttons, big words ---------- */
 .easy { display: grid; gap: 16px; font-size: 19px; max-width: 900px; }
 .easy-card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 22px; }
 .easy-card h2 { font-size: 26px; margin: 0 0 10px; }
 .easy-big { font-size: 22px; font-weight: 700; }
+.easy-paper summary { cursor: pointer; }
 .easy-row { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 10px 0; }
 .easy-row p { margin: 0; flex: 1 1 320px; }
 .easy-btn { font-size: 19px; padding: 14px 22px; border-radius: 14px; min-height: 52px; }
@@ -406,19 +385,6 @@ nav a svg { transition: transform .2s; } nav a:hover svg { transform: scale(1.15
 .easy-grid .easy-btn { text-align: center; justify-content: center; }
 .easy-start { display: flex; gap: 10px; align-items: center; font-size: 17px; }
 .easy-start input { width: 22px; height: 22px; }
-
-.court-trial li { margin: 0.4rem 0; }
-
-.city-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; z-index: 3; }
-.city3d:fullscreen, .city3d.city-max { width: 100vw; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; }
-.city3d.city-max { position: fixed; inset: 0; z-index: 1000; }
-.city-jury { margin: 0.6rem 0; padding: 0.7rem 0.9rem; border-radius: 12px; background: color-mix(in srgb, #00d084 14%, transparent); border: 1px solid color-mix(in srgb, #00d084 45%, transparent); }
-.city-jury p { margin: 0 0 0.5rem; }
-.city-banner .city-jury { margin: 0; background: transparent; border: 0; padding: 0; }
-.city-press { width: 100%; max-height: 260px; object-fit: cover; border-radius: 10px; margin: 0.3rem 0; }
-.city-shop .row { margin-top: 0.35rem; flex-wrap: wrap; }
-.city-over { position: absolute; left: 12px; right: 12px; bottom: 12px; max-height: 45%; overflow: auto; z-index: 3; display: grid; gap: 8px; }
-.city-over > * { margin: 0; background: var(--panel, #fff); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
 
 /* AI studio: approval steps, scene editor, review */
 .fold { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: grid; gap: 8px; }
@@ -646,7 +612,6 @@ nav a svg { transition: transform .2s; } nav a:hover svg { transform: scale(1.15
 .fmt-chat-theme-whatsapp .fmt-bubble.right { background: #005c4b; }
 .fmt-chat-theme-discord .fmt-bubble.right { background: #5865f2; }
 @media (max-width: 900px) { .fmt-layout { grid-template-columns: 1fr; } .fmt-preview-col { position: static; max-width: 320px; } }
-
 
 /* Vexel OS 2.0 — Brand Badge, Command Center, Packaging Lab, Feed Simulator & Niche RPM Explorer */
 .brand-ver { font: 700 10px/1 Inter, system-ui, sans-serif; letter-spacing: .08em; padding: 3px 6px; border-radius: 6px; background: rgba(0, 208, 132, .16); color: var(--accent-2); border: 1px solid rgba(45, 212, 191, .35); margin-left: 2px; }

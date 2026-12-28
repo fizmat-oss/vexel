@@ -1,4 +1,4 @@
-// A daily copy of what Vexel knows: automations, the city, results, the newspaper, title tests and every post's
+// A daily copy of what Vexel knows: automations, TikTok profile changes, results, the newspaper, title tests and every post's
 // texts. Not the videos (too big) and never the keys (settings.json): those stay on this PC only. It goes into
 // OneDrive when this PC has it, so a broken PC loses nothing. The last 14 days are kept.
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ export const DEST = process.env.CLIPNAUT_BACKUP || path.join(process.env.OneDriv
 const FILES = [
   [POSTS, 'automations.json'],
   [POSTS, 'results.json'],
-  [DATA, 'city.json'],
+  [DATA, 'profiles.json'],
   [DATA, 'news.json'],
   [DATA, 'titletests.json'],
   [DATA, 'history.json'],

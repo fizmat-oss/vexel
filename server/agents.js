@@ -23,7 +23,7 @@ import { cached } from './cache.js';
 import { plainAccount } from './tiktok.js';
 import * as autopost from './autopost.js';
 import * as pilot from './pilot.js';
-import * as city from './city.js';
+import * as profiles from './profiles.js';
 import * as banners from './banners.js';
 import * as chrome from './chrome.js';
 import * as firefox from './firefoxAddon.js';
@@ -122,7 +122,7 @@ export function view() {
         }),
       };
     }),
-    talk: s.talk.slice(-150), playbook: s.playbook, asks: s.asks.filter((q) => q.status === 'waiting'), meetingAt: s.last.meetingAt || 0,
+    talk: s.talk.slice(-150), playbook: s.playbook, asks: s.asks.filter((q) => q.status === 'waiting'),
   };
 }
 
@@ -299,7 +299,7 @@ async function hello() {
 // ---------- what an agent knows ----------
 import { cohortChange } from '../shared/performance.js';
 
-function channelFacts(a, autos = autopost.automations(), people = city.citizens()) {
+function channelFacts(a, autos = autopost.automations(), people = profiles.channels()) {
   const x = autos.find((y) => y.id === a.autoId), c = people.find((y) => y.id === a.autoId);
   if (!x) return { account: a.account, status: a.status || 'starting', error: a.error || '' };
   let b = null;
@@ -316,7 +316,7 @@ async function facts(a) {
   if (a.kind === 'health') return { problems: (await control.status()).problems.map((p) => p.text).slice(0, 12) };
   if (a.kind === 'critic') return { lastReport: s.last.gudjer || 'none yet' };
   if (a.kind === 'judge') return { scored: Object.keys(s.scores).length, held: Object.values(s.holds).slice(-5) };
-  const autos = autopost.automations(), people = city.citizens();
+  const autos = autopost.automations(), people = profiles.channels();
   return { tiktokScout: scout.facts(), channels: s.agents.filter((x) => x.kind === 'channel').map((x) => ({ agent: x.name, ...channelFacts(x, autos, people) })), playbook: s.playbook.map((p) => p.text) };
 }
 const ROLE = {
@@ -368,7 +368,7 @@ export async function act(a, x, why = '') {
     case 'profile': {
       const name = line(noLinks(x.name), 30), bio = line(noLinks(x.bio), 80) || a.bio || '';
       if (name) autopost.saveAutomation({ ...need(), name });
-      city.queueProfile(need().id, { bio });
+      profiles.queueProfile(need().id, { bio });
       change((y) => Object.assign(agent(a.id, y), { ...(name && { name }), bio }));
       return `The TikTok profile will change${name ? ` to "${name}"` : ''}${bio ? ` with bio "${bio}"` : ''} when its Chrome is open.`;
     }
@@ -426,14 +426,6 @@ export async function resolve(id, yes) {
   const q = must(state().asks.find((x) => x.id === id && x.status === 'waiting'), 'That question was already answered.', 404);
   change((s) => { s.asks.find((x) => x.id === id).status = yes ? 'yes' : 'no'; });
   const a = agent(q.agent);
-  if (q.action.do === 'jury') {
-    city.juryVote(yes, q.action.court).then((d) => say(a.id, `⚖️ ${d.courts.find((c) => c.at === q.action.court)?.verdict?.text || 'The court has decided.'}`), (e) => {
-      if (e.status === 423) change((s) => { const x = s.asks.find((y) => y.id === id); if (x) x.status = 'waiting'; }); // not counted: press again
-      say(a.id, `The court: ${e.message}`);
-    });
-    await say(a.id, yes ? '🔨 Guilty, says the jury. The judge is writing the sentence…' : '🕊️ Not guilty, says the jury. The judge is closing the case…');
-    return view();
-  }
   await say(a.id, yes ? await act(a, q.action, q.why).catch((e) => `I could not do it: ${e.message}`) : 'Okay, I left it as it is.');
   return view();
 }
@@ -464,7 +456,7 @@ export async function answer(to, text, { telegram = false, quiet = false } = {})
     change((x) => { x.talk = [...x.talk, { at: Date.now(), from: 'you', name: 'You', icon: '👤', to: a.id, text: t }].slice(-300); });
     if (!telegram) send({ id: 'you', name: `You → ${a.name}`, icon: '👤' }, t); // the group sees what you wrote on the page
   }
-  const waiting = s.asks.filter((q) => q.agent === a.id && q.status === 'waiting' && q.action?.do !== 'jury').at(-1); // the jury votes with its buttons only
+  const waiting = s.asks.filter((q) => q.agent === a.id && q.status === 'waiting').at(-1);
   if (waiting && YES.test(t)) return resolve(waiting.id, true);
   if (waiting && NO.test(t)) return resolve(waiting.id, false);
   const order = !quiet && a.kind === 'chief' && t.toLowerCase().match(/^(?:chief[\s,:]*)?(restart)(?: vexel)?[\s.!]*$/)?.[1];
@@ -572,7 +564,7 @@ export async function launchChannel(cfg = {}) {
   const addedStreamers = [];
   const warnings = [];
   const autos = autopost.automations();
-  const best = city.citizens().filter((c) => c.on).sort((x, y) => y.views - x.views)[0];
+  const best = profiles.channels().filter((c) => c.on).sort((x, y) => y.views - x.views)[0];
   const tpl = autos.find((x) => x.id === best?.id) || autos[0] || {};
   const times = normalizeTimes(cfg.times);
   const minLen = Number.isFinite(+cfg.minLen) ? +cfg.minLen : (tpl.make?.minLen || 20);
@@ -740,14 +732,14 @@ export async function launchChannel(cfg = {}) {
   if (photoMode === 'upload' && /^[\w-]+\.(png|jpg|webp)$/.test(cfg.photoFile || '')) {
     picture = cfg.photoFile;
   } else if (photoMode === 'ai') {
-    picture = await city.avatar({ niche: line(cfg.photoPrompt || nicheLabel || name, 120), icon }).catch((e) => {
+    picture = await profiles.avatar({ niche: line(cfg.photoPrompt || nicheLabel || name, 120), icon }).catch((e) => {
       warnings.push(`AI avatar could not be generated (${e.message}); profile name/bio were still queued.`);
       return null;
     });
   }
   if (name || bio || picture) {
     try {
-      city.queueAccountProfile({ account: handle, name, bio, picture, autoId: auto?.id || null });
+      profiles.queueAccountProfile({ account: handle, name, bio, picture, autoId: auto?.id || null });
       profileQueued = true;
     } catch (e) {
       warnings.push(`TikTok profile update skipped: ${e.message}`);
@@ -822,7 +814,7 @@ export function rebindChannelAccount({ agentId = '', expectedAccount = '', actua
   });
   if (oldHandle) {
     autopost.rebindExtAccount(oldHandle, newHandle);
-    city.rebindProfileAccount(oldHandle, newHandle);
+    profiles.rebindProfileAccount(oldHandle, newHandle);
     for (const st of streamers.list()) {
       if (!(st.ext || []).some((e) => plainAccount(e) === plainAccount(oldHandle))) continue;
       const nextExt = [...new Set(st.ext.map((e) => (plainAccount(e) === plainAccount(oldHandle) ? newHandle : e)))];
@@ -861,11 +853,11 @@ async function start(id) {
   const p = await ask({ schema: Pick, task: 'Choose the ONE niche with the best chance to grow fast, using the YouTube numbers of the last 30 days when there are any (medianViews, topViews, breakouts = videos with 3x more views than their channel usually gets). kind: "clips" (cut viral moments from popular long YouTube videos) or "ai" (original AI videos with narration, best for facts and stories). name: a catchy TikTok display name (max 30 characters). icon: one emoji. bio: TikTok bio, max 80 characters, no links. reason: one or two short sentences, with the numbers.' },
     { brief: a.brief || '(none)', options: scored }, { strong: true });
   const niche = line(p.niche, 40) || scored[0]?.niche, name = line(noLinks(p.name), 30) || a.account, icon = [...String(p.icon || '')].find((c) => /\p{Extended_Pictographic}/u.test(c)) || '🌱', bio = line(noLinks(p.bio), 80), ai = p.kind === 'ai';
-  const best = city.citizens().filter((c) => c.on).sort((x, y) => y.views - x.views)[0], t = autos.find((x) => x.id === best?.id) || autos[0]; // the best one's posting set-up
+  const best = profiles.channels().filter((c) => c.on).sort((x, y) => y.views - x.views)[0], t = autos.find((x) => x.id === best?.id) || autos[0]; // the best one's posting set-up
   const auto = autopost.saveAutomation({ ...t, id: undefined, name, icon, niche: [niche], source: ai ? 'ai' : 'outlier', ext: [a.account], extAuto: t.extAuto !== false, yt: [], tt: {}, ideas: [], on: true, pilot: 'auto',
     make: { ...t.make, banner: b.id, ...(ai && { format: 'crop' }) } });
   change((x) => Object.assign(agent(id, x), { autoId: auto.id, name, icon, niche, bio })); // at once: adoptAll() must not give it a second agent
-  city.queueProfile(auto.id, { bio, picture: await city.avatar({ niche, icon }).catch(() => null) });
+  profiles.queueProfile(auto.id, { bio, picture: await profiles.avatar({ niche, icon }).catch(() => null) });
   change((x) => Object.assign(agent(id, x), { status: 'working', error: '' }));
   await say(id, `Hi! I'm ${icon} ${name} and I run ${a.account}. I chose "${niche}" (${ai ? 'original AI videos' : 'clips of popular videos'}): ${line(p.reason, 300)}\nOther options were: ${scored.filter((o) => o.niche !== niche).map((o) => o.niche).join(', ')}.\nMy profile name, bio and picture go on TikTok when its Chrome is open, and my first video is on its way.`);
 }
@@ -904,7 +896,6 @@ const Meeting = z.object({ lines: z.array(z.object({ agent: z.string(), text: z.
 export async function meeting({ asked = false } = {}) {
   const s = state(), team = s.agents.filter((a) => a.on), chans = team.filter((a) => a.kind === 'channel' && a.autoId);
   if (!chans.length) return asked && say('chief', 'No channel agents yet, so there is nothing to meet about. Make one on the Agents page.');
-  change((x) => { x.last.meetingAt = Date.now(); }); // the city walks everyone to the meeting room
   const f = await facts(agent('chief', s)), health = await facts(agent('medic', s));
   const hasScout = team.some((a) => a.id === 'scout');
   const m = await ask({ schema: Meeting, task: `This is the daily meeting of a team of AI agents that run short-video channels for the owner. Write it as a short chat. "lines": each channel agent (by its name) says in 1 or 2 sentences how its channel did (with the numbers) and what it will try; then ${hasScout ? 'Scout and ' : ''}Medic say one line each. "summary": 2 to 4 simple sentences for the owner: what went well, what not, what happens next. "questions": only what really needs the owner (none is fine). "lessons": what clearly works and other channels should copy (none is fine). "changes": at most one per channel agent, only when its numbers are bad or clearly point to something; actions: ${ACTIONS.channel}. Compare recentMedianViews (latest three posted videos vs previous three). View counts are lifetime totals, so newer videos have had less time. Treat changes as hypotheses. Share a repeatable experiment with the team and name the metric to check next. Never invent numbers.${UNTRUSTED}` },
@@ -1200,7 +1191,6 @@ export async function rivals(now = Date.now()) {
       if (!ids.length) continue;
       const vids = (await yt('videos', { part: 'snippet,statistics', id: ids.join(',') }, key).catch(() => [])).map((v) => ({ id: v.id, title: v.snippet.title, at: Date.parse(v.snippet.publishedAt), views: +v.statistics.viewCount || 0 }));
       const usual = vids.map((v) => v.views).sort((x, y) => x - y)[Math.floor(vids.length / 2)] || 0;
-      change((x) => { const me = agent(a.id, x); me.rivals = (me.rivals || []).map((y) => (y.id === r.id ? { ...y, usual } : y)); }); // evidence in court
       const hit = vids.find((v) => now - v.at < 2 * DAY && v.views >= Math.max(20000, 3 * usual) && !state().seen[`rival:${v.id}`]);
       if (!hit) continue;
       change((x) => { x.seen[`rival:${hit.id}`] = now; });
@@ -1245,10 +1235,10 @@ export async function bestOf(now = Date.now()) {
 
 // /today in the group: every channel's week, what posts next, and what needs you, in one message.
 export function todayText(now = Date.now()) {
-  const s = state(), people = city.citizens(), posts = autopost.posts(), chans = s.agents.filter((a) => a.kind === 'channel' && a.autoId);
+  const s = state(), people = profiles.channels(), posts = autopost.posts(), chans = s.agents.filter((a) => a.kind === 'channel' && a.autoId);
   const rows = chans.map((a) => {
     const c = people.find((x) => x.id === a.autoId), next = posts.filter((p) => p.autoId === a.autoId && p.status === 'scheduled' && p.at > now).sort((x, y) => x.at - y.at)[0];
-    return `${a.icon} ${a.name}: ${compact(c?.week.views)} views this week from ${c?.week.videos || 0} videos${next ? `, next post ${when(next.at)}` : ''}\n   ${line(c?.doing.text, 100)}`;
+    return `${a.icon} ${a.name}: ${compact(c?.week.views)} views this week from ${c?.week.videos || 0} videos${next ? `, next post ${when(next.at)}` : ''}\n   ${line(c?.doing, 100)}`;
   });
   const review = posts.filter((p) => p.status === 'review').length, failed = posts.filter((p) => p.status === 'error' && now - (p.createdAt || 0) < 3 * DAY).length, asks = s.asks.filter((q) => q.status === 'waiting').length;
   const needs = [review && `🕒 ${review} video${review > 1 ? 's wait' : ' waits'} for your OK (here or in Vexel → Posts)`, asks && `❓ ${asks} question${asks > 1 ? 's wait' : ' waits'} for your answer here`, failed && `🟠 ${failed} post${failed > 1 ? 's' : ''} failed lately: Medic is on it`].filter(Boolean);
@@ -1317,7 +1307,7 @@ export async function soundOfDay(now = Date.now()) {
 const FONTS = path.join(DATA, 'shorts', 'fonts');
 const plain = (s) => line(s, 60).replace(/[^\p{L}\p{N} .,:'!?&+%#()-]/gu, '').trim(); // the font has no emoji
 export async function weeklyVideo(now = Date.now()) {
-  const s = state(), chief = s.agents.find((a) => a.id === 'chief'), people = city.citizens(), chans = s.agents.filter((a) => a.kind === 'channel' && a.autoId);
+  const s = state(), chief = s.agents.find((a) => a.id === 'chief'), people = profiles.channels(), chans = s.agents.filter((a) => a.kind === 'channel' && a.autoId);
   if (!s.team.chat || !chief?.token || !chans.length) return;
   const views = new Map();
   for (const r of results.report(autopost.posts()).rows) views.set(r.id, (views.get(r.id) || 0) + r.views);
@@ -1343,54 +1333,6 @@ Dialogue: 0,0:00:03.00,0:00:20.00,Box,,0,0,1500,,{\\an2}Best clip: ${plain(best.
   } finally { fs.rmSync(cwd, { recursive: true, force: true }); }
 }
 
-// You are the jury: after the arguments, Chief asks in the team chat (the City page has the same buttons).
-const SPEAKER = { prosecutor: '📕', witness: '🧾', defense: '💼', judge: '⚖️' };
-export async function juryCall(now = Date.now()) {
-  const c = city.city(now).courts[0];
-  if (state().asks.some((q) => q.status === 'waiting' && q.action?.do === 'jury' && !(c?.pending && q.action.court === c.at))) change((x) => { for (const q of x.asks) if (q.status === 'waiting' && q.action?.do === 'jury' && !(c?.pending && q.action.court === c.at)) q.status = 'expired'; });
-  if (!c?.pending?.jury || !c.trial || state().seen[`jury:${c.at}`]) return;
-  change((x) => { x.seen[`jury:${c.at}`] = now; });
-  const t = c.trial, at = new Date(c.pending.until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  await askFor('chief', { do: 'jury', court: c.at }, `⚖️ You are the jury in the trial of ${t.name}.\n\n${t.lines.map((l) => `${SPEAKER[l.role] || '•'} ${line(l.name, 40)}: ${line(l.text, 400)}`).join('\n\n')}\n\nIs ${t.name} guilty? Yes = guilty, No = not guilty. Without your answer the judge decides at ${at}.`);
-}
-
-// After a trial: a short video of it (the newspaper's picture, every line as a caption, music), held for your OK on the
-// best account that is not protected.
-const caption = (s) => line(s, 400).replace(/[{}\\]/g, '').replace(/[^\p{L}\p{N} .,:;'!?&+%#()"-]/gu, '').trim(); // the font has no emoji
-export function trialTimes(lines, max = 52) {
-  const want = lines.map((l) => Math.min(7, Math.max(3, l.text.length / 15))), total = want.reduce((t, x) => t + x, 0), k = Math.min(1, max / total);
-  return want.map((x) => Math.round(x * k * 10) / 10);
-}
-const stamp = (s) => `0:${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`;
-export async function trialClip(now = Date.now()) {
-  const seen = state().seen, c = city.city(now).courts.find((x) => x.trial?.lines?.length && x.trial.guilty !== undefined && !x.pending && now - x.at < 2 * DAY && !seen[`trialclip:${x.at}`] && (city.trialPicture(x.at) || now - (x.decidedAt || 0) > 30 * MIN));
-  if (!c) return;
-  change((x) => { x.seen[`trialclip:${c.at}`] = now; });
-  const s = state(), safe = isSafe(s), people = city.citizens(), views = (id) => people.find((p) => p.id === id)?.views || 0;
-  const mine = autopost.automations().filter((a) => a.on && safe(a) && s.agents.some((g) => g.kind === 'channel' && g.autoId === a.id));
-  const auto = mine.find((a) => a.id === c.crown) || mine.sort((x, y) => views(y.id) - views(x.id))[0];
-  if (!auto) return;
-  const t = c.trial, times = trialTimes(t.lines), intro = 2.5, end = intro + times.reduce((a, b) => a + b, 0) + 3, pic = city.trialPicture(c.at);
-  let at = intro;
-  const events = t.lines.map((l, i) => { const from = at; at += times[i]; return `Dialogue: 0,${stamp(from)},${stamp(at)},Box,,0,0,0,,{\\c&H00E6FF&}${caption(l.name)}\\N{\\c&HFFFFFF&}${caption(l.text)}`; });
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'clipnaut-trial-')), out = path.join(cwd, 'trial.mp4');
-  fs.writeFileSync(path.join(cwd, 'trial.ass'), `[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Box,Poppins ExtraBold,52,&H00FFFFFF,&H00FFFFFF,&H00000000,&HAA000000,0,0,0,0,100,100,0,0,3,20,0,2,70,70,260,1
-Style: Big,Poppins ExtraBold,92,&H0000E6FF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,7,0,8,60,60,140,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 1,${stamp(0)},${stamp(end)},Big,,0,0,0,,AI AGENTS ON TRIAL\\N{\\fs64\\c&HFFFFFF&}${caption(t.name)}
-${events.join('\n')}
-Dialogue: 1,${stamp(end - 3)},${stamp(end)},Big,,0,0,700,,{\\fs140}${t.guilty ? 'GUILTY' : 'NOT GUILTY'}\n`);
-  let track = null;
-  try { track = music.mediaPath(music.pick('random').id); } catch { /* no music yet: silence */ }
-  try {
-    await run('ffmpeg', ['-y', '-v', 'error', ...(pic ? ['-loop', '1', '-i', pic] : ['-f', 'lavfi', '-i', 'color=c=0x1e1b4b:s=1080x1920:r=30']), ...(track ? ['-stream_loop', '-1', '-i', track] : ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']),
-      '-map', '0:v', '-map', '1:a', '-t', String(end), '-r', '30', '-vf', `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.12,setsar=1,ass=trial.ass:fontsdir=${path.relative(cwd, FONTS).replaceAll('\\', '/')}`,
-      '-af', 'volume=0.4', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', 'trial.mp4'], { cwd });
-    await autopost.fromFile(out, { name: `AI agents on trial: ${line(t.name, 60)}`, automation: auto.name, autoId: auto.id, hold: true, at: 0, ai: true, yt: auto.yt, tt: auto.tt, ext: auto.ext || [], privacy: auto.privacy, kids: auto.kids }, (p) => autopost.plan(auto, p));
-    await say('chief', `🎬 I made a video of ${t.name}'s trial for ${auto.name}. You'll get it here to approve before it goes out.`);
-  } catch (e) { console.error('Trial video:', e.message); } finally { fs.rmSync(cwd, { recursive: true, force: true }); }
-}
-
 // "Make one like this": a new channel with the same settings (times, length, style, banner) in another niche.
 export function cloneChannel({ from, niche, account, profile }) {
   const s = state(), src = agent(String(from || ''), s), auto = src.kind === 'channel' && autopost.automations().find((y) => y.id === src.autoId), handle = `@${plainAccount(account || '')}`, n = line(niche, 40);
@@ -1410,7 +1352,7 @@ export function cloneChannel({ from, niche, account, profile }) {
 // Sunday evening: each channel's week against its goal, with a bar, and the plan for next week.
 const Plan = z.object({ plan: z.string() });
 export async function weekly() {
-  const s = state(), people = city.citizens(), chans = s.agents.filter((a) => a.kind === 'channel' && a.autoId);
+  const s = state(), people = profiles.channels(), chans = s.agents.filter((a) => a.kind === 'channel' && a.autoId);
   if (!chans.length) return;
   const bar = (f) => { const n = Math.round(Math.min(1, f) * 10); return `${'█'.repeat(n)}${'░'.repeat(10 - n)}`; };
   const rows = chans.map((a) => {
@@ -1613,8 +1555,6 @@ export async function work(now = Date.now()) {
   if (on('scout')) await hotClips(now).catch((e) => console.error('Scout:', e.message));
   if (on('scout')) await rivals(now).catch((e) => console.error('Scout rivals:', e.message));
   if (on('chief') && s.team.chat && now - (s.last.comments || 0) >= 3 * HOUR) { change((x) => { x.last.comments = now; }); await commentReplies(now).catch((e) => console.error('Comments:', e.message)); }
-  if (s.team.chat && on('chief')) await juryCall(now).catch((e) => console.error('Jury:', e.message));
-  if (on('chief') && !G.trialClip) { G.trialClip = true; trialClip(now).catch((e) => console.error('Trial video:', e.message)).finally(() => { G.trialClip = false; }); } // a render: not waited for
   if (on('chief') && now - (s.last.part2 || 0) >= HOUR) { change((x) => { x.last.part2 = now; }); await partTwo(now).catch((e) => console.error('Part 2:', e.message)); }
   if (s.team.chat && now - (s.last.firstComments || 0) >= 10 * MIN) { change((x) => { x.last.firstComments = now; }); await firstComments(now).catch((e) => console.error('First comments:', e.message)); }
   if (on('scout') && hour >= 9 && s.last.research === day && s.last.sound !== day && autopost.automations().some((a) => a.on && a.make?.fx?.music === 'daily')) { change((x) => { x.last.sound = day; }); await soundOfDay(now).catch((e) => console.error('Sound of the day:', e.message)); }

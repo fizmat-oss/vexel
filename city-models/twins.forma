@@ -1,4 +1,0 @@
-towers = cyl(5, 44, segs=6, at=[(-8, 0, 0), (8, 0, 0)], z0=0) | mat("towers", color=(0.07, 0.07, 0.13), metallic=0.7, roughness=0.25)
-lit_rings = cyl(5.3, 0.4, segs=6, at=[(-8, 0, 3 + 6 * i) for i in range(7)]) | add(cyl(5.3, 0.4, segs=6), at=[(8, 0, 3 + 6 * i) for i in range(7)]) | mat("lit_rings", color=(0.6, 0.25, 1), emissive=(0.55, 0.2, 1))
-lit_bridge = box(11, 3, 2.5, z0=30) | mat("lit_bridge", color=(0.1, 0.9, 1), emissive=(0.1, 0.9, 1))
-caps = cone(5, 0.5, 8, segs=6, at=[(-8, 0, 0), (8, 0, 0)], z0=44) | mat("caps", color=(0.85, 0.2, 0.55), metallic=0.6)
