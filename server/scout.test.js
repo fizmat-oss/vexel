@@ -13,7 +13,7 @@ const scout = await import('./scout.js');
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 const FILE = path.join(root, 'scout.json');
 
-test('the Scout account must have the Clipnaut extension, and nothing is due without one', () => {
+test('the Scout account must have the Vexel extension, and nothing is due without one', () => {
   assert.throws(() => scout.setAccount('@nobody'), /Vexel extension/);
   assert.deepEqual(scout.waiting(), []);
   assert.equal(scout.next('@nobody'), null);

@@ -23,7 +23,7 @@ test('debugger packets are read whole even when split or joined', () => {
   assert.deepEqual(got, [{ a: 'é' }, { b: 2 }]);
 });
 
-test('Firefox posts TikTok only once a profile has the Clipnaut user.js', () => {
+test('Firefox posts TikTok only once a profile has the Vexel user.js', () => {
   assert.equal(ff.ready(), false); // no Firefox profiles at all
   fs.mkdirSync(path.join(root, 'Profiles', 'a.default'), { recursive: true });
   fs.writeFileSync(path.join(root, 'Profiles', 'a.default', 'user.js'), 'user_pref("x", 1);');
@@ -33,7 +33,7 @@ test('Firefox posts TikTok only once a profile has the Clipnaut user.js', () => 
   assert.equal(ff.ready(), true);
 });
 
-test("Clipnaut lets in only the Clipnaut add-on's own moz-extension address, read from prefs.js", () => {
+test("Vexel lets in only the Vexel add-on's own moz-extension address, read from prefs.js", () => {
   const prefs = (dir, text) => { fs.mkdirSync(path.join(root, 'Profiles', dir), { recursive: true }); fs.writeFileSync(path.join(root, 'Profiles', dir, 'prefs.js'), text); };
   prefs('b.default-release', 'user_pref("extensions.webextensions.uuids", "{\\"other@x\\":\\"11111111-1111-1111-1111-111111111111\\",\\"clipnaut@local\\":\\"04a5b4bc-fe1b-4eae-8b66-61d93384e1ae\\"}");\n');
   assert.deepEqual(ff.extensionOrigins(), ['moz-extension://04a5b4bc-fe1b-4eae-8b66-61d93384e1ae']);

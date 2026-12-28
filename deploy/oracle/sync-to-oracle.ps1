@@ -28,7 +28,7 @@ tar -czf $Archive `
 Assert-Ok "Packing"
 
 Write-Host "==> Uploading Vexel to ${User}@${ServerIp}:~/vexel ..."
-ssh -i $KeyPath -o StrictHostKeyChecking=accept-new "${User}@${ServerIp}" "mkdir -p ~/vexel ~/.clipnaut"
+ssh -i $KeyPath -o StrictHostKeyChecking=accept-new "${User}@${ServerIp}" "[ -d ~/.clipnaut ] && [ ! -e ~/.vexel ] && ln -s .clipnaut ~/.vexel; mkdir -p ~/vexel ~/.vexel"
 Assert-Ok "Connecting to Oracle"
 scp -i $KeyPath $Archive "${User}@${ServerIp}:~/vexel-code.tar.gz"
 Assert-Ok "Upload"
@@ -37,20 +37,17 @@ Assert-Ok "Unpacking on Oracle"
 Remove-Item -Force $Archive -ErrorAction SilentlyContinue
 
 if ($IncludeSettings) {
-  $LocalData = Join-Path $env:USERPROFILE ".clipnaut"
-  if (-not (Test-Path $LocalData)) {
-    $LocalData = Join-Path $env:USERPROFILE ".vidiq-clone"
-  }
-  if (Test-Path $LocalData) {
+  $LocalData = ".vidiq-clone", ".clipnaut", ".vexel" | ForEach-Object { Join-Path $env:USERPROFILE $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if ($LocalData) {
     Write-Host "==> Copying Vexel settings & automations (JSON configs only, no big video files) from $LocalData ..."
     $JsonFiles = Get-ChildItem -Path $LocalData -File -Filter "*.json" | Where-Object { $_.Name -ne "remote.json" }
     foreach ($f in $JsonFiles) {
-      scp -i $KeyPath $f.FullName "${User}@${ServerIp}:~/.clipnaut/$($f.Name)"
+      scp -i $KeyPath $f.FullName "${User}@${ServerIp}:~/.vexel/$($f.Name)"
       Assert-Ok "Copying $($f.Name)"
     }
     Write-Host "    Copied $($JsonFiles.Count) config files (API keys, YouTube tokens, Telegram, automations)."
   } else {
-    Write-Warning "No local .clipnaut folder found to copy."
+    Write-Warning "No local Vexel data folder found to copy."
   }
 }
 

@@ -67,10 +67,12 @@ npm run build
 
 echo "==> 7/7 Creating /etc/vexel.env and systemd services (24/7 auto-start)..."
 ENV_FILE="/etc/vexel.env"
+DATA_DIR="${HOME_DIR}/.vexel"
+if [[ -d "${HOME_DIR}/.clipnaut" && ! -e "${DATA_DIR}" ]]; then ln -s .clipnaut "${DATA_DIR}"; fi # a server from before the new name
 if [[ ! -f "${ENV_FILE}" ]]; then
   sudo tee "${ENV_FILE}" >/dev/null <<EOF
 # Vexel Oracle Cloud environment
-CLIPNAUT_HOME=${HOME_DIR}/.clipnaut
+VEXEL_HOME=${DATA_DIR}
 VEXEL_REMOTE=on
 VOICESTUDIO_URL=http://127.0.0.1:3900
 
@@ -129,7 +131,7 @@ sudo systemctl enable --now vexel.service
 
 echo ""
 echo "==> Waiting for Vexel tunnel link..."
-REMOTE_JSON="${HOME_DIR}/.clipnaut/remote.json"
+REMOTE_JSON="${DATA_DIR}/remote.json"
 LINK=""
 for _ in $(seq 1 25); do
   if [[ -f "${REMOTE_JSON}" ]]; then

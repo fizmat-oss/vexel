@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-platform-'));
 process.env.CLIPNAUT_HOME = root;
@@ -22,7 +23,7 @@ test('a missing program: the command for this system', () => {
 
 test('starting at sign-in: one file per system, and odd folder names stay whole', () => {
   const win = startupFile('C:\\Vexel', 'win32', 'C:\\Users\\a', 'C:\\Users\\a\\AppData\\Roaming');
-  assert.match(win.file, /Startup\\Clipnaut\.cmd$/);
+  assert.match(win.file, /Startup\\Vexel\.cmd$/);
   assert.match(win.text, /"C:\\Vexel\\start\.cmd"/);
   const mac = startupFile('/Users/a/R&D/vexel', 'darwin', '/Users/a');
   assert.equal(mac.file, '/Users/a/Library/LaunchAgents/com.vexel.start.plist');
@@ -44,4 +45,17 @@ test('a hosted Vexel uses its own address: always on, no tunnel, and Google come
   assert.deepEqual([s.on, s.hosted, s.url], [true, true, 'https://anna.example.com']);
   assert.equal(s.link, `https://anna.example.com/?key=${remote.key()}`);
   assert.equal(redirectUri({ headers: { host: 'localhost:5173' } }), 'https://anna.example.com/api/youtube/callback');
+});
+
+test('new installs use .vexel; an older data folder is never left behind', () => {
+  const dataIn = (old) => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vexel-home-'));
+    if (old) fs.mkdirSync(path.join(home, old));
+    const { VEXEL_HOME, CLIPNAUT_HOME, ...env } = process.env;
+    const out = execFileSync(process.execPath, ['--input-type=module', '-e', `console.log((await import(${JSON.stringify(new URL('./paths.js', import.meta.url).href)})).DATA)`], { env: { ...env, HOME: home, USERPROFILE: home }, encoding: 'utf8' });
+    return path.basename(out.trim());
+  };
+  assert.equal(dataIn(), '.vexel');
+  assert.equal(dataIn('.clipnaut'), '.clipnaut');
+  assert.equal(dataIn('.vidiq-clone'), '.vidiq-clone');
 });

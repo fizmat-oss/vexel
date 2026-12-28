@@ -1,4 +1,4 @@
-// Where Vexel keeps its data. Earlier versions used ~/.vidiq-clone, which is kept wherever it already exists.
+// Where Vexel keeps its data. Earlier versions used other names; those folders are kept wherever they already exist.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,8 +8,8 @@ if (process.platform !== 'win32') {
   process.env.PATH = [...['/opt/homebrew', '/usr/local'].map((d) => `${d}/opt/ffmpeg-full/bin`), process.env.PATH, '/opt/homebrew/bin', '/usr/local/bin', path.join(os.homedir(), '.local', 'bin')].join(':');
 }
 
-const old = path.join(os.homedir(), '.vidiq-clone');
-export const DATA = process.env.CLIPNAUT_HOME || (fs.existsSync(old) ? old : path.join(os.homedir(), '.clipnaut'));
+const inHome = (name) => path.join(os.homedir(), name);
+export const DATA = process.env.VEXEL_HOME || process.env.CLIPNAUT_HOME || inHome(['.vidiq-clone', '.clipnaut'].find((d) => fs.existsSync(inHome(d))) || '.vexel');
 fs.mkdirSync(DATA, { recursive: true });
 
 // The web address of a hosted Vexel (HOSTING.md), without the last slash; '' on your own computer.

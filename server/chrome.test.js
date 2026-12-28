@@ -15,7 +15,7 @@ const store = (dir, bytes) => {
   fs.writeFileSync(path.join(d, '000003.log'), Buffer.from(bytes, 'latin1'));
 };
 
-test("each Chrome profile's account is read from the Clipnaut extension's settings; the last value wins", () => {
+test("each Chrome profile's account is read from the Vexel extension's settings; the last value wins", () => {
   assert.deepEqual(chrome.accounts(), {}); // no Chrome at all
   fs.writeFileSync(path.join(root, 'Local State'), JSON.stringify({ profile: { info_cache: { Default: {}, 'Profile 5': {}, 'Profile 8': {} } } }));
   store('Profile 8', '\x00\x01\x07account\x0f"@old_name"\x00junk\x01account":"@My_Account1"\x00');

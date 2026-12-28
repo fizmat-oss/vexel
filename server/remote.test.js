@@ -37,7 +37,7 @@ test('the door lets nothing through without the key, and passes everything with 
   } finally { door.close(); site.close(); }
 });
 
-test('through the door text is packed, videos are not, and the locked page says it is Clipnaut', async () => {
+test('through the door text is packed, videos are not, and the locked page says it is Vexel', async () => {
   const site = http.createServer((req, res) => { res.setHeader('Content-Type', req.url === '/api/v' ? 'video/mp4' : 'application/json'); res.end(JSON.stringify({ x: 'y'.repeat(5000) })); });
   const sitePort = await listen(site), door = remote.door(sitePort, { fast: false }), port = await listen(door), c = { cookie: `gl_key=${remote.key()}`, 'accept-encoding': 'gzip' };
   try {

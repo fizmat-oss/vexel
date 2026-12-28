@@ -4,7 +4,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 
-// A fake Clipnaut that remembers what it was asked.
+// A fake Vexel that remembers what it was asked.
 const asked = [];
 const fake = http.createServer(async (req, res) => {
   let body = '';
@@ -33,7 +33,7 @@ test('mcp: lists tools, none of them posts or deletes', async () => {
   assert.equal((await handle({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'constructor' } })).error.code, -32602);
 });
 
-test('mcp: tools call the running Clipnaut and keep answers small', async () => {
+test('mcp: tools call the running Vexel and keep answers small', async () => {
   const list = JSON.parse((await call('list_videos', {})).content[0].text);
   assert.deepEqual(list, [{ id: 'j1', name: 'n', status: 'queued', step: 'Waiting', clips: [{ clip: 0, title: 'T', score: 80, seconds: 30 }] }]);
   await call('make_clips_from_link', { url: 'https://youtu.be/x', length: '30-60' });
@@ -43,7 +43,7 @@ test('mcp: tools call the running Clipnaut and keep answers small', async () => 
   assert.match(stopped.content[0].text, /not being made/);
 });
 
-test('mcp: says so when Clipnaut is not running', async () => {
+test('mcp: says so when Vexel is not running', async () => {
   const p = spawn(process.execPath, ['server/mcp.js'], { env: { ...process.env, PORT: '1' } });
   p.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'results', arguments: {} } })}\nnot json\n`);
   let out = '';

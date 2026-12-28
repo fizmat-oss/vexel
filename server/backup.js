@@ -6,7 +6,7 @@ import path from 'node:path';
 import { DATA } from './paths.js';
 
 const POSTS = process.env.GROWTHLAB_POSTS || path.join(DATA, 'posts');
-export const DEST = process.env.CLIPNAUT_BACKUP || path.join(process.env.OneDrive || DATA, 'Clipnaut backups');
+export const DEST = process.env.CLIPNAUT_BACKUP || path.join(process.env.OneDrive || DATA, 'Vexel backups');
 const FILES = [
   [POSTS, 'automations.json'],
   [POSTS, 'results.json'],

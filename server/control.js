@@ -69,7 +69,7 @@ export async function status() {
   const s = getSettings(), tools = await checkTools();
   return {
     now, disk, renders: renders.status(), voice: voice.running, job: job && { name: job.name, step: job.step, progress: job.progress }, seen, tools,
-    ai: !!(s.openaiApiKey || s.anthropicApiKey), youtube: s.youtubeAccounts.length, awake: s.keepAwake === 'on', autostart: fs.existsSync(STARTUP.file) || fs.existsSync(OLD_STARTUP), alerts: s.alerts !== 'off',
+    ai: !!(s.openaiApiKey || s.anthropicApiKey), youtube: s.youtubeAccounts.length, awake: s.keepAwake === 'on', autostart: [STARTUP.file, ...OLD_STARTUPS].some((f) => fs.existsSync(f)), alerts: s.alerts !== 'off',
     problems: problems({ posts, automations, seen, disk, voice, tools, started: G.started, now, firefoxKnown: firefox.knownAccounts(now), firefoxError: chrome.firefoxError(), firefoxExpired: firefox.expiredAccounts(now) }),
     // A channel watcher's next time is its next check for new videos.
     automations: automations.map((a) => ({ id: a.id, name: a.name, on: a.on, step: a.run ? `${a.run.title}: ${a.step || 'finishing'}` : '', watch: a.source === 'uploads', next: !a.on ? null : a.source === 'uploads' ? autopost.nextCheck(a, now) : autopost.slots(a, now, 8)[0] || null })),
@@ -142,7 +142,7 @@ export function applyAwake() {
 // The file that starts Vexel when you sign in. Pure, for tests.
 export function startupFile(root, os_ = process.platform, home = os.homedir(), appData = process.env.APPDATA || home) {
   const p = os_ === 'win32' ? path.win32 : path.posix;
-  if (os_ === 'win32') return { file: p.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Clipnaut.cmd'), text: `@echo off\r\nstart "Vexel" /min "${p.join(root, 'start.cmd')}"\r\n` };
+  if (os_ === 'win32') return { file: p.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Vexel.cmd'), text: `@echo off\r\nstart "Vexel" /min "${p.join(root, 'start.cmd')}"\r\n` };
   const sh = p.join(root, 'start.sh');
   if (os_ === 'darwin') {
     const xml = sh.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -159,9 +159,9 @@ export function startupFile(root, os_ = process.platform, home = os.homedir(), a
   return { file: p.join(home, '.config', 'autostart', 'vexel.desktop'), text: `[Desktop Entry]\nType=Application\nName=Vexel\nExec=/bin/bash "${quoted}"\n` };
 }
 const STARTUP = startupFile(fileURLToPath(new URL('..', import.meta.url)));
-const OLD_STARTUP = path.join(path.dirname(STARTUP.file), 'GrowthLab.cmd'); // the name before Vexel
+const OLD_STARTUPS = ['GrowthLab.cmd', 'Clipnaut.cmd'].map((f) => path.join(path.dirname(STARTUP.file), f)); // the names before Vexel
 export function autostart(on) {
-  fs.rmSync(OLD_STARTUP, { force: true });
+  for (const f of OLD_STARTUPS) fs.rmSync(f, { force: true });
   if (!on) { fs.rmSync(STARTUP.file, { force: true }); return; }
   fs.mkdirSync(path.dirname(STARTUP.file), { recursive: true });
   fs.writeFileSync(STARTUP.file, STARTUP.text);

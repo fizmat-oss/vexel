@@ -19,7 +19,7 @@ print(json.dumps({'results': [
 ]}))
 `);
 process.env.LAST30DAYS_ENGINE = fake;
-process.env.CLAUDECODE = '1'; // as when Clipnaut is started from Claude Code
+process.env.CLAUDECODE = '1'; // as when Vexel is started from Claude Code
 const l30 = await import('./last30.js');
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 

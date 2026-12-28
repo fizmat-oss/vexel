@@ -34,7 +34,7 @@ jobs:
       - run: npm run build
       - name: Vexel starts, and its check-up finds everything
         env:
-          CLIPNAUT_HOME: ${{ runner.temp }}/vexel
+          VEXEL_HOME: ${{ runner.temp }}/vexel
         run: |
           node server/main.js &
           for i in $(seq 60); do curl -sf http://localhost:5173/api/settings >/dev/null && break; sleep 1; done

@@ -109,7 +109,7 @@ test('moving a post needs a future time; cleaning keeps the history', () => {
   assert.throws(() => ap.videoPath(ID), /cleaned/);
 });
 
-test('a scheduled post whose video file is gone fails on its own, without stopping Clipnaut', async () => {
+test('a scheduled post whose video file is gone fails on its own, without stopping Vexel', async () => {
   put({ status: 'scheduled', at: Date.now() - 1000, yt: ['A'] });
   fs.rmSync(path.join(DIR, 'video.mp4'));
   ap.tick();

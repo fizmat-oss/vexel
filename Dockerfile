@@ -6,7 +6,7 @@ RUN apt-get update \
  && python3 -m venv /opt/tools \
  && /opt/tools/bin/pip install --no-cache-dir "yt-dlp[default]" edge-tts faster-whisper \
  && mkdir /app /data && chown node:node /app /data
-ENV PATH=/opt/tools/bin:$PATH NODE_ENV=production CLIPNAUT_HOME=/data HF_HOME=/data/models \
+ENV PATH=/opt/tools/bin:$PATH NODE_ENV=production VEXEL_HOME=/data HF_HOME=/data/models \
     VOICESTUDIO_URL=http://127.0.0.1:3900 VEXEL_PUBLIC_URL=http://localhost:5174
 WORKDIR /app
 USER node

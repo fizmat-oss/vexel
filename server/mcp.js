@@ -1,4 +1,4 @@
-// Lets Claude Code (or any MCP app) use Vexel: `claude mcp add clipnaut -- node <this folder>/server/mcp.js`.
+// Lets Claude Code (or any MCP app) use Vexel: `claude mcp add vexel -- node <this folder>/server/mcp.js`.
 // An MCP server over stdin/stdout that calls the running Vexel at http://localhost:5173.
 // It can look and make videos, never post, delete or change settings: posting stays with the user and their automations.
 import path from 'node:path';

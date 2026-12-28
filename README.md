@@ -38,13 +38,13 @@
 <tr><td align="center"><b>Home:</b> the last 24 hours, tips, and what runs next</td><td align="center"><b>AI video studio:</b> a topic in, a finished video out</td></tr>
 <tr><td><img src="docs/screenshots/automation.png" alt="An automation that makes and posts original AI videos every day"></td><td><img src="docs/screenshots/results.png" alt="Results per channel with a views chart"></td></tr>
 <tr><td align="center"><b>Automations:</b> set once, it posts every day</td><td align="center"><b>Results:</b> every channel, every video</td></tr>
-<tr><td><img src="docs/screenshots/calendar.png" alt="Calendar of planned and posted videos"></td><td><img src="docs/screenshots/studio-videos.png" alt="A finished AI video with subtitles"></td></tr>
-<tr><td align="center"><b>Calendar:</b> drag posts to another day</td><td align="center"><b>Finished videos</b>, ready to post</td></tr>
+<tr><td><img src="docs/screenshots/calendar.png" alt="Calendar of planned and posted videos"></td><td><img src="docs/screenshots/ai-keys.png" alt="Settings: several AI providers connected, one in use"></td></tr>
+<tr><td align="center"><b>Calendar:</b> drag posts to another day</td><td align="center"><b>AI keys:</b> connect any provider, switch with one click</td></tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/phone.png" alt="Vexel on a phone: home, a video, the calendar" width="90%"></p>
+<p align="center"><img src="docs/screenshots/phone.png" alt="Vexel on a phone: home, results, the calendar" width="90%"></p>
 
-<sub>Screenshots use demo data: a made-up channel and sample videos made with Vexel.</sub>
+<sub>Screenshots use demo data: a made-up channel with made-up numbers.</sub>
 
 ---
 
@@ -68,7 +68,7 @@ Close PowerShell and open it again, so it finds them.
 **2. Get Vexel:**
 
 ```powershell
-git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+git clone https://github.com/fizmat-oss/vexel.git vexel
 ```
 
 **3. Start it:** double-click **`start.cmd`** in the `vexel` folder.
@@ -86,7 +86,7 @@ It must be `ffmpeg-full`: the normal `ffmpeg` of Homebrew cannot draw subtitles.
 **2. Get Vexel** (your home folder is a good place; macOS protects Desktop and Documents, which can stop *start at sign-in*):
 
 ```bash
-cd ~ && git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+cd ~ && git clone https://github.com/fizmat-oss/vexel.git vexel
 ```
 
 **3. Start it:** double-click **`start.command`** in the `vexel` folder, or run `~/vexel/start.sh`.
@@ -106,7 +106,7 @@ mkdir -p ~/.local/bin && curl -fL https://github.com/yt-dlp/yt-dlp/releases/late
 **2. Get and start Vexel:**
 
 ```bash
-git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+git clone https://github.com/fizmat-oss/vexel.git vexel
 ./vexel/start.sh
 ```
 
@@ -115,7 +115,7 @@ git clone https://github.com/fizmat-oss/clipnaut0.git vexel
 Everything is inside, also voices and speech-to-text, so you do not need VoiceStudio:
 
 ```bash
-git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+git clone https://github.com/fizmat-oss/vexel.git vexel
 cd vexel
 docker compose up -d
 docker compose logs vexel
@@ -353,7 +353,7 @@ Vexel keeps running on your PC; your phone opens it through a private link.
 
 ## 🔐 Your data and privacy
 
-Everything stays on your computer, in the folder `.clipnaut` in your home folder (keys in `settings.json`, videos, posts, results). Nothing is uploaded except what you post and what the services you connect need (for example the text sent to the AI). The browser never sees your saved keys again; only their last four characters. To keep the data somewhere else, set the `CLIPNAUT_HOME` environment variable to a folder.
+Everything stays on your computer, in the folder `.vexel` in your home folder (keys in `settings.json`, videos, posts, results). Nothing is uploaded except what you post and what the services you connect need (for example the text sent to the AI). The browser never sees your saved keys again; only their last four characters. To keep the data somewhere else, set the `VEXEL_HOME` environment variable to a folder.
 
 ---
 
@@ -367,7 +367,7 @@ npm run doctor
 
 It checks Node.js, FFmpeg, yt-dlp, VoiceStudio, your AI key, the disk and the port, and prints the command that fixes what is missing. It changes nothing.
 
-Still stuck? The window Vexel runs in shows the errors. Copy the last lines and the doctor's answer into a [new issue](https://github.com/fizmat-oss/clipnaut0/issues) (first remove private things such as your name or keys).
+Still stuck? The window Vexel runs in shows the errors. Copy the last lines and the doctor's answer into a [new issue](https://github.com/fizmat-oss/vexel/issues) (first remove private things such as your name or keys).
 
 | Problem | Fix |
 |---|---|
@@ -395,7 +395,7 @@ Still stuck? The window Vexel runs in shows the errors. Copy the last lines and 
 - **Speech:** VoiceStudio's local Whisper (word timings) and its voices. Clip picking, layouts and facecam detection are ported from [PeakCut](https://github.com/haziqahmedqasmi/PeakCut).
 - **Posting:** YouTube Data API (resumable uploads), the Chrome extension (`extension/`) or Zernio for TikTok.
 - **Phone:** a key-locked door (`server/remote.js`) on port 5174, published through an SSH tunnel (Serveo, localhost.run) or cloudflared; phones get the built site from `dist/`.
-- **Data:** plain JSON files and folders in `.clipnaut` in your home folder.
+- **Data:** plain JSON files and folders in `.vexel` in your home folder.
 
 ```text
 vexel/
@@ -414,7 +414,7 @@ vexel/
 └─ start.sh            starts Vexel on Mac and Linux
 ```
 
-**Develop:** `npm run dev` starts it (set the `PORT` environment variable for a second copy on another port, and `CLIPNAUT_HOME` for its own data; Google sign-in only works on 5173), `npm test` runs the tests (Node's built-in test runner; FFmpeg must be installed), `npm run build` builds the phone version into `dist/`. `npm run debug` starts it so you can look inside with a debugger: open `chrome://inspect` in Chrome, or use *Attach to Node Process* in VS Code. Needs Node.js 22 or newer. Every push to GitHub runs the tests on Windows, macOS and Linux.
+**Develop:** `npm run dev` starts it (set the `PORT` environment variable for a second copy on another port, and `VEXEL_HOME` for its own data; Google sign-in only works on 5173), `npm test` runs the tests (Node's built-in test runner; FFmpeg must be installed), `npm run build` builds the phone version into `dist/`. `npm run debug` starts it so you can look inside with a debugger: open `chrome://inspect` in Chrome, or use *Attach to Node Process* in VS Code. Needs Node.js 22 or newer. Every push to GitHub runs the tests on Windows, macOS and Linux.
 
 ## 🙏 Credits
 
