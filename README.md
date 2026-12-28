@@ -68,7 +68,7 @@ Close PowerShell and open it again, so it finds them.
 **2. Get Vexel:**
 
 ```powershell
-git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+git clone https://github.com/fizmat-oss/vexel.git vexel
 ```
 
 **3. Start it:** double-click **`start.cmd`** in the `vexel` folder.
@@ -86,7 +86,7 @@ It must be `ffmpeg-full`: the normal `ffmpeg` of Homebrew cannot draw subtitles.
 **2. Get Vexel** (your home folder is a good place; macOS protects Desktop and Documents, which can stop *start at sign-in*):
 
 ```bash
-cd ~ && git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+cd ~ && git clone https://github.com/fizmat-oss/vexel.git vexel
 ```
 
 **3. Start it:** double-click **`start.command`** in the `vexel` folder, or run `~/vexel/start.sh`.
@@ -106,7 +106,7 @@ mkdir -p ~/.local/bin && curl -fL https://github.com/yt-dlp/yt-dlp/releases/late
 **2. Get and start Vexel:**
 
 ```bash
-git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+git clone https://github.com/fizmat-oss/vexel.git vexel
 ./vexel/start.sh
 ```
 
@@ -115,7 +115,7 @@ git clone https://github.com/fizmat-oss/clipnaut0.git vexel
 Everything is inside, also voices and speech-to-text, so you do not need VoiceStudio:
 
 ```bash
-git clone https://github.com/fizmat-oss/clipnaut0.git vexel
+git clone https://github.com/fizmat-oss/vexel.git vexel
 cd vexel
 docker compose up -d
 docker compose logs vexel
@@ -127,7 +127,7 @@ Open the private link that the last command shows. The TikTok browser extension 
 
 The first start installs everything (a minute or two), then your browser opens **http://localhost:5173**. Keep the window open while you use Vexel; closing it stops Vexel.
 
-**Add a free AI key:** in Vexel open **Settings**, choose **OpenAI-compatible**, keep NVIDIA NIM, paste a free key from [build.nvidia.com](https://build.nvidia.com) (see [AI](#ai-required)) and press **Save settings**.
+**Add a free AI key:** in Vexel open **Settings → AI**, choose **NVIDIA NIM**, paste a free key from [build.nvidia.com](https://build.nvidia.com) (see [AI](#ai-required)) and press **Save settings**.
 
 That is enough for the AI writer, title scorer and thumbnails. Each other feature needs one of the services below; the **Home** page shows what is missing.
 
@@ -147,7 +147,7 @@ Everything below is free (or has a free tier). Keys are pasted in **Settings** a
 
 | Service | What it unlocks | Free? |
 |---|---|---|
-| [AI](#ai-required) (NVIDIA NIM or any OpenAI-compatible API, or Claude) | Scripts, titles, descriptions, tags, ideas, clip picking, advice | ✅ NVIDIA free credits |
+| [AI](#ai-required): connect any provider (NVIDIA, OpenAI, Claude, Gemini, Groq…), as many as you like | Scripts, titles, descriptions, tags, ideas, clip picking, advice | ✅ NVIDIA free credits |
 | [VoiceStudio](#voicestudio-speech-and-voices) | Hearing what is said in videos, narrator voices, voice cloning | ✅ free app |
 | [Pictures](#pictures) (Cloudflare Workers AI, NVIDIA, Pollinations) | Thumbnails and the pictures of AI videos | ✅ |
 | [YouTube API key](#youtube-research) | Outliers, keyword research, channel analyzer, finding videos to clip | ✅ 10,000 units a day |
@@ -159,11 +159,17 @@ Everything below is free (or has a free tier). Keys are pasted in **Settings** a
 
 **NVIDIA NIM (recommended, free):**
 1. Sign up at [build.nvidia.com](https://build.nvidia.com) and press **Get API Key** on any model page. The key starts with `nvapi-`.
-2. In **Settings → AI**, choose **OpenAI-compatible**, keep the NVIDIA NIM address, paste the key, press **Load models** and choose a model (for example `nvidia/nemotron-3.5-lightning-30b-a3b`). Save.
+2. In **Settings → AI**, choose **NVIDIA NIM**, paste the key, press **Load models** and choose a model (for example `nvidia/nemotron-3.5-lightning-30b-a3b`). Save.
 
 With an NVIDIA key, Vexel automatically uses NVIDIA's much bigger free model (`nemotron-3-ultra`) where quality matters most: scripts, post texts and picking clips. Your chosen model does everything else and takes over when the big one is busy.
 
-**Other options:** any OpenAI-compatible service works the same way (OpenAI, Groq, OpenRouter, or a local model in Ollama or LM Studio): choose it, paste the key, pick a model. Or choose **Claude** and paste an Anthropic API key.
+**Any other provider, as many as you like:** choose it in **Settings → AI**, paste its key, pick a model, save. Then add the next one.
+
+- **In the list:** Claude, OpenAI (ChatGPT), Google Gemini, Groq, OpenRouter, DeepSeek, xAI (Grok), Mistral, Cohere, Perplexity, Together AI, Fireworks AI, Cerebras, SambaNova, Hugging Face, Moonshot (Kimi), Alibaba (Qwen), Z.ai (GLM).
+- **On your own computer, no key needed:** Ollama and LM Studio.
+- **Not in the list:** choose **Another service…** and paste the address of any OpenAI-compatible API.
+
+Vexel remembers every key and writes with the one marked **In use**; press **Use** on another to switch. Each key is only sent to the provider it belongs to. An NVIDIA key also makes pictures while another provider writes. A ChatGPT Plus or Claude Pro subscription is not an API key: those companies sell API use separately. Pictures you ask Vexel to look at need a model that can read images.
 
 ### VoiceStudio (speech and voices)
 
@@ -361,7 +367,7 @@ npm run doctor
 
 It checks Node.js, FFmpeg, yt-dlp, VoiceStudio, your AI key, the disk and the port, and prints the command that fixes what is missing. It changes nothing.
 
-Still stuck? The window Vexel runs in shows the errors. Copy the last lines and the doctor's answer into a [new issue](https://github.com/fizmat-oss/clipnaut0/issues) (first remove private things such as your name or keys).
+Still stuck? The window Vexel runs in shows the errors. Copy the last lines and the doctor's answer into a [new issue](https://github.com/fizmat-oss/vexel/issues) (first remove private things such as your name or keys).
 
 | Problem | Fix |
 |---|---|

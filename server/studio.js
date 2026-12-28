@@ -11,7 +11,7 @@ import { ask } from './ai.js';
 import { alignWords } from './align.js';
 import { imageBytes } from './image.js';
 import { run } from './ffmpeg.js';
-import { getSettings } from './settings.js';
+import { getSettings, nvidiaKey } from './settings.js';
 import { vs, multipart, checkId } from './voices.js';
 import * as last30 from './last30.js';
 
@@ -391,8 +391,8 @@ async function aiPicture(show, m, { w, h }, seed) {
 // The clip is played forward then backward so it loops smoothly over a longer scene.
 const loop = (input, out, d) => run('ffmpeg', ['-y', '-v', 'error', '-i', input, '-filter_complex', '[0:v]split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1:a=0,fps=30[v]', '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-pix_fmt', 'yuv420p', out], { cwd: d });
 async function nvidiaMove(d) {
-  const key = getSettings().openaiApiKey;
-  if (!key?.startsWith('nvapi-')) throw fail('no NVIDIA key');
+  const key = nvidiaKey();
+  if (!key) throw fail('no NVIDIA key');
   const res = await fetch('https://ai.api.nvidia.com/v1/genai/stabilityai/stable-video-diffusion', {
     method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' }, signal: AbortSignal.timeout(240000),
     body: JSON.stringify({ image: `data:image/jpeg;base64,${fs.readFileSync(path.join(d, 'move-in.jpg')).toString('base64')}`, seed: 0, cfg_scale: 1.8, motion_bucket_id: 127 }),

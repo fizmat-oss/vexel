@@ -1,6 +1,6 @@
 // Image generation. With a Cloudflare token: Workers AI FLUX.2-klein first. Then, with an NVIDIA key (nvapi-…): NVIDIA FLUX.2-klein (fast, free credits), or Pollinations when NVIDIA is down.
 // Otherwise Pollinations: free without a key (1 image / 45 s per IP); an optional sk_ key lifts the limit.
-import { getSettings } from './settings.js';
+import { getSettings, nvidiaKey } from './settings.js';
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
@@ -13,10 +13,10 @@ export async function imageBytes(prompt, seed = 1, width = 1280, height = 720, m
   if (!prompt) throw fail('Describe the image first.');
   const key = `${prompt}|${seed}|${width}x${height}`;
   if (recent.has(key)) return recent.get(key);
-  const s = getSettings();
+  const s = getSettings(), nvidiaApi = nvidiaKey();
   const free = () => pollinations(prompt, seed, width, height, s.pollinationsKey);
-  const img = (s.cloudflareToken && s.cloudflareAccount && await cloudflare(prompt, s.cloudflareAccount, s.cloudflareToken, height > width, many)) || (s.openaiApiKey?.startsWith('nvapi-')
-    ? await nvidia(prompt, s.openaiApiKey, height > width).catch((e) => { if (e.status && e.status < 500) throw e; return free(); }) // timeouts and network errors have no status
+  const img = (s.cloudflareToken && s.cloudflareAccount && await cloudflare(prompt, s.cloudflareAccount, s.cloudflareToken, height > width, many)) || (nvidiaApi
+    ? await nvidia(prompt, nvidiaApi, height > width).catch((e) => { if (e.status && e.status < 500) throw e; return free(); }) // timeouts and network errors have no status
     : await free());
   recent.set(key, img);
   if (recent.size > 40) recent.delete(recent.keys().next().value);

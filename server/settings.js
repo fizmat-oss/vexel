@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DATA, readJson, writeJson } from './paths.js';
+import { NIM_URL, cleanAiUrl, isLocalAi } from '../shared/aiProviders.js';
 
 const FILE = process.env.GROWTHLAB_SETTINGS || path.join(DATA, 'settings.json'); // the variable is for tests
 const SECRET = ['youtubeApiKey', 'anthropicApiKey', 'openaiApiKey', 'pollinationsKey', 'cloudflareToken', 'googleClientId', 'googleClientSecret', 'zernioKey', 'telegramToken', 'pexelsKey'];
@@ -42,6 +43,8 @@ export function publicSettings() {
   const s = getSettings(), out = {};
   for (const k of SECRET) out[k] = s[k] ? `••••${s[k].slice(-4)}` : '';
   for (const k of PLAIN) out[k] = s[k] || '';
+  out.aiKeys = Object.entries(aiKeys(s)).map(([url, { key, model }]) => ({ url, model, key: isLocalAi(url) ? '' : `••••${key.slice(-4)}` }));
+  if (s.openaiBaseUrl) out.openaiBaseUrl = cleanAiUrl(s.openaiBaseUrl);
   out.youtubeChannel = s.youtubeChannel;
   out.youtubeAccounts = s.youtubeAccounts.map(({ id, title, thumbnail, handle, refreshToken, authError, connectedAt }) => ({
     id, title, thumbnail, ...(handle && { handle }), mode: refreshToken ? 'oauth' : 'handle', hasOauth: !!refreshToken, ...(authError && { authError }), ...(connectedAt && { connectedAt }),
@@ -66,9 +69,35 @@ export function validateYoutubeApiKey(k) {
   return v;
 }
 
+// Every connected AI service: address -> { key, model }. The one in use is also in openaiBaseUrl/openaiApiKey/openaiModel.
+function aiKeys(s) {
+  const url = cleanAiUrl(s.openaiBaseUrl);
+  return { ...s.aiKeys, ...(s.openaiApiKey && { [url]: { key: s.openaiApiKey, model: s.openaiModel || '' } }) };
+}
+
+// Going to another service brings back its own key and model, so a key is only ever sent to the service it belongs to.
+function connectAi(patch) {
+  const s = getSettings(), keys = aiKeys(s), url = cleanAiUrl(patch.openaiBaseUrl ?? s.openaiBaseUrl);
+  if (!/^https?:\/\/[^\s/]+/i.test(url)) throw Object.assign(new Error('The address of an AI service starts with https://'), { status: 400 });
+  const old = Object.hasOwn(keys, url) ? keys[url] : {};
+  const key = patch.openaiApiKey ?? (old.key || (isLocalAi(url) ? 'local' : '')), model = patch.openaiModel ?? (old.model || '');
+  if (key) keys[url] = { key, model }; else delete keys[url];
+  return { aiKeys: keys, openaiBaseUrl: url, openaiApiKey: key, openaiModel: model };
+}
+
+export function removeAi(url) {
+  const s = getSettings(), keys = aiKeys(s);
+  delete keys[url];
+  saveSettings({ aiKeys: keys, ...(cleanAiUrl(s.openaiBaseUrl) === url && { openaiApiKey: '', openaiModel: '' }) });
+}
+
+// Pictures come from NVIDIA whenever its key is connected, also when another service writes the texts.
+export const nvidiaKey = () => [getSettings().openaiApiKey, aiKeys(getSettings())[NIM_URL]?.key].find((k) => k?.startsWith('nvapi-'));
+
 export const pickEditable = (body) => {
   const out = Object.fromEntries(EDITABLE.filter((k) => typeof body[k] === 'string').map((k) => [k, body[k].trim()]));
   if (Object.hasOwn(out, 'youtubeApiKey')) out.youtubeApiKey = validateYoutubeApiKey(out.youtubeApiKey);
+  if (['openaiBaseUrl', 'openaiApiKey', 'openaiModel'].some((k) => Object.hasOwn(out, k))) Object.assign(out, connectAi(out));
   return out;
 };
 

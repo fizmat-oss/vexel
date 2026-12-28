@@ -1,13 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { CopyButton, ErrorText, useAction } from '../ui.jsx';
+import { AI_PROVIDERS, NIM_URL, aiName, isLocalAi } from '../../shared/aiProviders.js';
 
-const NIM_URL = 'https://integrate.api.nvidia.com/v1';
 const PLAIN = ['aiProvider', 'openaiBaseUrl', 'openaiModel', 'myChannel', 'cloudflareAccount', 'blockedWords', 'skipProfanityYouTube', 'censorProfanitySubs', 'skipAdult18', 'ytdlpCookies', 'autoClean', 'autoCleanDays']; // shown in full; '' clears them
-const BASE_URLS = [
-  [NIM_URL, 'NVIDIA NIM'], ['https://api.openai.com/v1', 'OpenAI'], ['https://api.groq.com/openai/v1', 'Groq'],
-  ['https://openrouter.ai/api/v1', 'OpenRouter'], ['http://localhost:11434/v1', 'Ollama (local)'], ['http://localhost:1234/v1', 'LM Studio (local)'],
-];
 
 const Help = ({ text, link }) => <span className="muted">{text} {link && <a href={link} target="_blank" rel="noreferrer">Get one →</a>}</span>;
 
@@ -160,6 +156,14 @@ export default function Settings({ params }) {
 
   if (!saved) return <ErrorText error={error || params.get('error')} />;
   const provider = value('aiProvider') || 'claude';
+  const aiUrl = provider === 'claude' ? 'claude' : draft.openaiBaseUrl ?? (saved.openaiBaseUrl || NIM_URL);
+  const listed = aiUrl === 'claude' || AI_PROVIDERS.some(([u]) => u === aiUrl);
+  const connected = [...(saved.anthropicApiKey ? [{ url: 'claude', key: saved.anthropicApiKey, model: '' }] : []), ...saved.aiKeys];
+  const inUse = saved.aiProvider === 'openai' ? saved.openaiBaseUrl || NIM_URL : 'claude';
+  const nameOf = (u) => (u === 'claude' ? 'Claude (Anthropic)' : aiName(u));
+  const chooseAi = (u) => { setModels([]); setDraft(({ openaiApiKey: _k, openaiModel: _m, openaiBaseUrl: _u, ...rest }) => (u === 'claude' ? { ...rest, aiProvider: 'claude' }
+    : { ...rest, aiProvider: 'openai', openaiBaseUrl: u, openaiModel: saved.aiKeys.find((a) => a.url === u)?.model || '' })); };
+  const aiAction = (path, body, done) => run(async () => { setSaved({ ...saved, ...(await api(path, { body })) }); setDraft(({ aiProvider: _p, openaiApiKey: _k, openaiModel: _m, openaiBaseUrl: _u, ...rest }) => rest); setModels([]); setMsg(done); });
   const canConnect = saved.googleClientId && saved.googleClientSecret;
   const effectiveHandle = ytHandle || saved.myChannel || '';
 
@@ -287,25 +291,44 @@ export default function Settings({ params }) {
         </details>
 
         <h2>AI</h2>
-        <fieldset>
-          <legend>AI provider (coach, AI writer, video ideas, thumbnail prompts)</legend>
-          <label className="check"><input type="radio" name="provider" checked={provider === 'claude'} onChange={() => setDraft({ ...draft, aiProvider: 'claude' })} /> Claude API key (paid separately, not part of Pro)</label>
-          <label className="check"><input type="radio" name="provider" checked={provider === 'openai'} onChange={() => setDraft({ ...draft, aiProvider: 'openai', openaiBaseUrl: value('openaiBaseUrl') || NIM_URL })} /> OpenAI-compatible (NVIDIA NIM, OpenAI, Groq, OpenRouter, Ollama…)</label>
-        </fieldset>
-        {provider === 'claude' ? (
-          Secret({ k: 'anthropicApiKey', label: 'Claude API key', link: 'https://platform.claude.com/settings/keys' })
+        <p className="muted">Connect as many AI services as you like. Vexel remembers each key and writes with the one marked "In use"; switch any time.</p>
+        {connected.length > 0 && (
+          <ul className="list accounts">
+            {connected.map((a) => (
+              <li key={a.url}>
+                <span className="row wrap"><strong>{nameOf(a.url)}</strong><span className="muted">{[a.key, a.model].filter(Boolean).join(' · ')}</span>{a.url === inUse && <span className="pill good">In use</span>}</span>
+                <span className="row wrap">
+                  {a.url !== inUse && <button type="button" className="secondary small" disabled={loading} onClick={() => aiAction('/api/settings', a.url === 'claude' ? { aiProvider: 'claude' } : { aiProvider: 'openai', openaiBaseUrl: a.url }, `Now using ${nameOf(a.url)}.`)}>Use</button>}
+                  <button type="button" className="secondary small" disabled={loading} onClick={() => confirm(`Remove the ${nameOf(a.url)} key from Vexel?`) && (a.url === 'claude' ? aiAction('/api/settings', { anthropicApiKey: '' }, 'Claude key removed.') : aiAction('/api/ai/remove', { url: a.url }, `${nameOf(a.url)} removed.`))}>Remove</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label>AI service
+          <select value={listed ? aiUrl : 'other'} onChange={(e) => chooseAi(e.target.value === 'other' ? '' : e.target.value)}>
+            <option value="claude">Claude (Anthropic)</option>
+            {AI_PROVIDERS.map(([u, n]) => <option key={u} value={u}>{n}</option>)}
+            <option value="other">Another service…</option>
+          </select>
+        </label>
+        {aiUrl === 'claude' ? (
+          Secret({ k: 'anthropicApiKey', label: 'Claude API key', help: 'Paid separately, not part of a Claude Pro plan.', link: 'https://platform.claude.com/settings/keys' })
         ) : (
           <>
-            <label>Base URL
-              <input list="base-urls" value={value('openaiBaseUrl')} onChange={set('openaiBaseUrl')} placeholder={NIM_URL} />
-              <datalist id="base-urls">{BASE_URLS.map(([u, n]) => <option key={u} value={u}>{n}</option>)}</datalist>
-              <Help text="Pick one from the list or paste any OpenAI-compatible URL (ending in /v1)." />
-            </label>
-            {Secret({ k: 'openaiApiKey', label: 'API key', help: 'For NVIDIA NIM this starts with nvapi-.', link: 'https://build.nvidia.com' })}
+            {!listed && <label>Address
+              <input required type="url" value={aiUrl} onChange={set("openaiBaseUrl")} placeholder="https://api.example.com/v1" />
+              <Help text="Any service with an OpenAI-compatible API works. The address usually ends in /v1; its documentation calls it the base URL." />
+            </label>}
+            {!isLocalAi(aiUrl) && <label>{listed ? `${aiName(aiUrl)} key` : 'API key'}
+              <input type="password" autoComplete="off" value={draft.openaiApiKey ?? ''} onChange={set('openaiApiKey')}
+                placeholder={(() => { const k = saved.aiKeys.find((a) => a.url === aiUrl)?.key; return k ? `Saved (${k}). Paste a new one to replace it.` : 'Paste here'; })()} />
+              <Help text="" link={AI_PROVIDERS.find(([u]) => u === aiUrl)?.[2]} />
+            </label>}
             <label>Model
               <div className="row">
-                <input list="ai-models" value={value('openaiModel')} onChange={set('openaiModel')} placeholder="e.g. nvidia/nemotron-3.5-lightning-30b-a3b" />
-                <button type="button" className="secondary" disabled={loading} onClick={loadModels}>Load models</button>
+                <input list="ai-models" value={value('openaiModel')} onChange={set('openaiModel')} placeholder={aiUrl === NIM_URL ? 'e.g. nvidia/nemotron-3.5-lightning-30b-a3b' : 'Press Load models, or type its name'} />
+                <button type="button" className="secondary" disabled={loading || !aiUrl} onClick={loadModels}>Load models</button>
               </div>
               <datalist id="ai-models">{models.map((m) => <option key={m} value={m} />)}</datalist>
               {models.length > 0 && <Help text={`${models.length} models available. Click the box to choose.`} />}

@@ -1,6 +1,6 @@
 import { scoreTitle } from './titleScore.js';
 import { outliers, channelReport, searchHealth } from './youtube.js';
-import { publicSettings, saveSettings, pickEditable, youtubeKey, getSettings } from './settings.js';
+import { publicSettings, saveSettings, pickEditable, removeAi, youtubeKey, getSettings } from './settings.js';
 import { coachStream, generate, generatorKinds, aiError } from './ai.js';
 import { listModels } from './openaiCompat.js';
 import { imageBytes } from './image.js';
@@ -87,6 +87,7 @@ const range = (url) => ([7, 28, 90].includes(+url.searchParams.get('days')) ? +u
 const routes = {
   'GET /api/settings': (req) => ({ ...publicSettings(), redirectUri: redirectUri(req), hosted: !!PUBLIC }),
   'GET /api/ai/models': () => listModels(),
+  'POST /api/ai/remove': async (req) => { removeAi((await readJson(req)).url); return publicSettings(); },
   'POST /api/settings': async (req) => {
     const patch = pickEditable(await readJson(req));
     saveSettings(patch); control.applyAwake(); return publicSettings();
