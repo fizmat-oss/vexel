@@ -17,7 +17,7 @@ People who do not want to install anything can pay you and use Vexel in their br
 
 ```bash
 sudo apt install -y git
-git clone https://github.com/fizmat-oss/vexel.git vexel
+git clone https://github.com/fizmat-oss/clipnaut0.git vexel
 cd vexel
 sudo bash hosting/setup.sh your-domain.com
 ```

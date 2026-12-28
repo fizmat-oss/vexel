@@ -68,7 +68,7 @@ Close PowerShell and open it again, so it finds them.
 **2. Get Vexel:**
 
 ```powershell
-git clone https://github.com/fizmat-oss/vexel.git vexel
+git clone https://github.com/fizmat-oss/clipnaut0.git vexel
 ```
 
 **3. Start it:** double-click **`start.cmd`** in the `vexel` folder.
@@ -86,7 +86,7 @@ It must be `ffmpeg-full`: the normal `ffmpeg` of Homebrew cannot draw subtitles.
 **2. Get Vexel** (your home folder is a good place; macOS protects Desktop and Documents, which can stop *start at sign-in*):
 
 ```bash
-cd ~ && git clone https://github.com/fizmat-oss/vexel.git vexel
+cd ~ && git clone https://github.com/fizmat-oss/clipnaut0.git vexel
 ```
 
 **3. Start it:** double-click **`start.command`** in the `vexel` folder, or run `~/vexel/start.sh`.
@@ -106,7 +106,7 @@ mkdir -p ~/.local/bin && curl -fL https://github.com/yt-dlp/yt-dlp/releases/late
 **2. Get and start Vexel:**
 
 ```bash
-git clone https://github.com/fizmat-oss/vexel.git vexel
+git clone https://github.com/fizmat-oss/clipnaut0.git vexel
 ./vexel/start.sh
 ```
 
@@ -115,7 +115,7 @@ git clone https://github.com/fizmat-oss/vexel.git vexel
 Everything is inside, also voices and speech-to-text, so you do not need VoiceStudio:
 
 ```bash
-git clone https://github.com/fizmat-oss/vexel.git vexel
+git clone https://github.com/fizmat-oss/clipnaut0.git vexel
 cd vexel
 docker compose up -d
 docker compose logs vexel
@@ -367,7 +367,7 @@ npm run doctor
 
 It checks Node.js, FFmpeg, yt-dlp, VoiceStudio, your AI key, the disk and the port, and prints the command that fixes what is missing. It changes nothing.
 
-Still stuck? The window Vexel runs in shows the errors. Copy the last lines and the doctor's answer into a [new issue](https://github.com/fizmat-oss/vexel/issues) (first remove private things such as your name or keys).
+Still stuck? The window Vexel runs in shows the errors. Copy the last lines and the doctor's answer into a [new issue](https://github.com/fizmat-oss/clipnaut0/issues) (first remove private things such as your name or keys).
 
 | Problem | Fix |
 |---|---|
